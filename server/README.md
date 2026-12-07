@@ -8,7 +8,7 @@ AI miyasi kompyuterning o'zida ishlaydi: [Ollama](https://ollama.com/download) +
 
 1. [Python 3.12+](https://www.python.org/downloads/) va [Ollama](https://ollama.com/download) o'rnating.
 2. `server` papkasidagi `start-windows.bat` faylini ikki marta bosing. U:
-   - kutubxonalarni o'rnatadi, modelni yuklab oladi (`qwen3:8b`, ~5 GB);
+   - kutubxonalarni o'rnatadi, modelni yuklab oladi (`qwen3:4b`, ~2.5 GB);
    - birinchi marta qurilma tokenini (`mj_...`) chiqaradi: uni nusxalab oling;
    - kompyuteringiz IP manzilini ko'rsatadi va serverni ishga tushiradi.
 3. Telefonda: Sozlamalar → AI server → manzil `http://<IP>:8000`, token → Saqlash → Tekshirish.
@@ -16,11 +16,11 @@ AI miyasi kompyuterning o'zida ishlaydi: [Ollama](https://ollama.com/download) +
 
 Model tanlash (kompyuter quvvatiga qarab, `set MIRJALOL_MODEL=...`):
 
-| Operativ xotira (RAM) | Tavsiya | Izoh |
+| Kompyuter | Tavsiya | Izoh |
 | --- | --- | --- |
-| 8 GB | `qwen3:4b` | Tez, sodda savollar uchun |
-| 16 GB | `qwen3:8b` (standart) | Yaxshi muvozanat |
-| 32 GB+ yoki 12 GB+ GPU | `qwen3:14b` | Aqlliroq, sekinroq |
+| 8–16 GB RAM, videokartasiz | `qwen3:4b` (standart) | Protsessorda ham bir necha soniyada javob beradi |
+| 16 GB RAM, videokartasiz, sabr bilan | `qwen3:8b` | Aqlliroq, lekin ~2 marta sekinroq |
+| 32 GB+ yoki 12 GB+ GPU | `qwen3:14b` | Eng aqllisi, kuchli kompyuter kerak |
 
 Mahalliy modellar o'zbek tilida bulutdagi katta modellardan zaifroq. Ixtiyoriy pullik variant:
 `MIRJALOL_LLM_PROVIDER=anthropic`, `MIRJALOL_MODEL=claude-opus-5-5` va `ANTHROPIC_API_KEY` (har so'rov uchun to'lov).

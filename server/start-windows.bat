@@ -8,7 +8,7 @@ if not exist .venv (
 ) else (
   call .venv\Scripts\activate
 )
-if "%MIRJALOL_MODEL%"=="" set MIRJALOL_MODEL=qwen3:8b
+if "%MIRJALOL_MODEL%"=="" set MIRJALOL_MODEL=qwen3:4b
 where ollama >nul 2>nul || (echo Ollama topilmadi: https://ollama.com/download dan o'rnating & pause & exit /b 1)
 ollama pull %MIRJALOL_MODEL%
 python -m app.cli list-devices | findstr /r "." >nul || python -m app.cli create-device "Telefonim"

@@ -56,6 +56,7 @@ def test_ollama_request_and_think_stripping():
     r = asyncio.run(_ollama(handler).complete("sys", [ChatTurn("user", "salom")]))
     assert r.text == "Salom!" and r.model == "ollama/qwen3:8b"
     assert seen["stream"] is False
+    assert seen["think"] is False
     assert seen["messages"][0] == {"role": "system", "content": "sys"}
 
 

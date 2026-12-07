@@ -17,7 +17,7 @@ def load_settings() -> Settings:
     return Settings(
         # Standart: kompyuterdagi bepul mahalliy model (Ollama). Pullik bulut AI faqat ixtiyoriy.
         llm_provider=os.getenv("MIRJALOL_LLM_PROVIDER", "ollama"),
-        model=os.getenv("MIRJALOL_MODEL", "qwen3:8b"),
+        model=os.getenv("MIRJALOL_MODEL", "qwen3:4b"),
         effort=os.getenv("MIRJALOL_EFFORT", "medium"),
         database_url=os.getenv("MIRJALOL_DATABASE_URL", "sqlite:///./mirjalol.db"),
         history_limit=int(os.getenv("MIRJALOL_HISTORY_LIMIT", "40")),

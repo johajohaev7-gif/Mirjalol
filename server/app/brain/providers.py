@@ -94,8 +94,12 @@ class OllamaProvider:
         payload = {
             "model": self.model,
             "stream": False,
+            "keep_alive": "30m",
             "messages": [{"role": "system", "content": system}] + [{"role": t.role, "content": t.content} for t in history],
         }
+        # Videokartasiz kompyuterda "fikrlash" rejimi javobni bir necha barobar sekinlashtiradi.
+        if self.model.startswith("qwen3"):
+            payload["think"] = False
         try:
             async with httpx.AsyncClient(base_url=self.base_url, timeout=300, transport=self.transport) as client:
                 r = await client.post("/api/chat", json=payload)
