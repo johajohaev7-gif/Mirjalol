@@ -1,32 +1,30 @@
 # Mirjalol 2.0
 
-Shaxsiy AI yordamchi: Android, Windows va bitta server. To'liq arxitektura va bosqichli reja alohida hujjatda.
+Shaxsiy AI yordamchi: Android ilova + kompyuteringizda ishlaydigan server. AI miyasi kompyuterda bepul ishlaydi (Ollama), to'lov va API kaliti kerak emas.
 
-## Holat: 2-bosqich (AI miyasi va matnli muloqot)
+## Tez boshlash
 
-- `server/` — FastAPI, Claude orqali AI javoblari, suhbat xotirasi, qurilma tokenlari. Ishga tushirish: [server/README.md](server/README.md).
-- Android ilova Sozlamalar ekranida server manzili va token kiritiladi; server bo'lmasa offline buyruqlarga qaytadi.
+1. **Telefon:** [APK'ni yuklab oling](https://github.com/johajohaev7-gif/Mirjalol/releases/download/latest/app-debug.apk) va o'rnating.
+2. **Kompyuter (Windows):** [Python](https://www.python.org/downloads/) va [Ollama](https://ollama.com/download) o'rnating. Shu sahifada yashil **Code → Download ZIP** tugmasini bosing, ZIP'ni oching va `server\start-windows.bat` faylini ikki marta bosing.
+3. Skript chiqargan `http://IP:8000` manzili va `mj_...` tokenni telefonda **Sozlamalar → AI server** bo'limiga kiriting, **Saqlash** va **Tekshirish**ni bosing.
 
-## 1-bosqich (Android interfeysi)
+Batafsil: [server/README.md](server/README.md).
 
-| Qism | Holat |
-| --- | --- |
-| `android/core` — domen modeli, modullar reestri, ruxsatlar siyosati, offline buyruqlar, chat mantig'i | Yozilgan, 15 unit test o'tadi |
-| `android/app` — Compose UI: bosh ekran, avatar o'rinbosari, chat, modullar, moliya, vazifalar, sozlamalar | Yozilgan, hali kompilyatsiya qilinmagan |
-| AI miyasi, ovoz, 3D avatar, kamera, moliya va boshqa modullar | Rejada (ilovada "Tez orada" deb ko'rsatiladi) |
+## Holat
 
-## APK yig'ish
+| Bosqich | Nima ishlaydi | Sinov |
+| --- | --- | --- |
+| 1. Android interfeysi | Bosh ekran, animatsiyali avatar o'rinbosari, chat, modullar, sozlamalar | CI'da yig'iladi |
+| 2. AI miyasi | Kompyuterdagi bepul model (qwen3:4b), suhbat xotirasi, "Eslab qol" o'rganish, qurilma tokenlari; server bo'lmasa offline buyruqlar | 19 server + 20 core testi |
+| 3–11 | Ovoz, 3D avatar, kamera, moliya, trading va boshqalar | Rejada (ilovada "Tez orada") |
 
-Talablar: JDK 17+, Android SDK (platform 35). Android Studio'da `android/` papkasini oching yoki:
+Telefon va haqiqiy kompyuterda hali sinalmagan: chiqqan xatolarni yozing.
+
+## Dasturchilar uchun
 
 ```bash
-cd android
-./gradlew :core:test            # yadro testlari
-./gradlew :app:assembleDebug    # APK: app/build/outputs/apk/debug/app-debug.apk
+cd android && ./gradlew :core:test :app:assembleDebug   # JDK 17+, Android SDK 35
+cd server && pip install -r requirements-dev.txt && pytest
 ```
 
-GitHub'ga yuklansa, `.github/workflows/android.yml` har push'da testlarni ishga tushiradi va APK'ni artefakt sifatida beradi.
-
-## Maxfiy kalitlar
-
-Kodda hech qanday API kaliti yo'q. Server manzili va kalitlar 2-bosqichdan boshlab `local.properties` (git'ga kirmaydi) yoki CI maxfiy o'zgaruvchilaridan olinadi.
+Har `main` push'ida GitHub Actions testlarni ishga tushiradi va APK'ni `latest` relizga joylaydi. Kodda hech qanday maxfiy kalit yo'q.
