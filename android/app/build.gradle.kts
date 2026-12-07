@@ -18,6 +18,17 @@ android {
         // AI (Claude) API kaliti faqat serverda turadi va ilovaga hech qachon tushmaydi.
     }
 
+    // Har bir CI yig'ishi bir xil kalit bilan imzolanadi, shunda yangi APK eskisining ustidan o'rnatiladi.
+    // Bu faqat sinov (debug) kaliti: parol maxfiy emas. Play Store uchun alohida maxfiy kalit kerak bo'ladi.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("mirjalol-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
