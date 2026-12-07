@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>html,body{margin:0;height:100%;background:transparent;overflow:hidden}canvas{display:block;width:100%;height:100%}</style>
+<script>
+// Har qanday xato (modul yuklanmasa, WebGL2 yo'q bo'lsa) ilovaga xabar qilinadi: ilova 2D avatarga o'tadi.
+window.__fail = function (m) { try { window.MirjalolAvatar && MirjalolAvatar.onError(String(m)); } catch (e) {} };
+window.addEventListener('error', function (e) { __fail((e.message || 'xato') + (e.filename ? ' @' + e.filename.split('/').pop() + ':' + e.lineno : '')); }, true);
+window.addEventListener('unhandledrejection', function (e) { __fail('promise: ' + (e.reason && e.reason.message || e.reason)); });
+(function () { var c = document.createElement('canvas'); if (!c.getContext('webgl2')) __fail('WebGL2 mavjud emas'); })();
+</script>
 <script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
 </head><body>
 <script type="module">
@@ -13,7 +20,9 @@ const params = new URLSearchParams(location.search);
 let state = params.get('state') || 'IDLE';
 window.setAvatarState = (s) => { state = s; };
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' }); }
+catch (e) { window.__fail('WebGL: ' + e.message); throw e; }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setClearColor(0x000000, 0);
 renderer.outputColorSpace = THREE.SRGBColorSpace;

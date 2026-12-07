@@ -59,9 +59,21 @@ fun WebAvatar(
             factory = { ctx ->
                 val main = Handler(Looper.getMainLooper())
                 val loader = WebViewAssetLoader.Builder()
-                    .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(ctx))
-                    .addPathHandler("/user/", WebViewAssetLoader.InternalStoragePathHandler(ctx, File(ctx.filesDir, "avatar")))
+                    .addPathHandler("/assets/", AssetHandler(ctx))
+                    .addPathHandler("/user/", UserFileHandler(File(ctx.filesDir, "avatar")))
                     .build()
+                var loaded = false
+                val errors = StringBuilder()
+                fun fail(msg: String) {
+                    if (loaded) return
+                    loaded = true
+                    val full = if (errors.isEmpty()) msg else "$msg | $errors"
+                    AvatarDiagnostics.save(ctx, full)
+                    currentOnError(full)
+                }
+                // 20 soniyada yuklanmasa, bo'sh joy o'rniga 2D avatar.
+                val timeout = Runnable { fail("3D avatar 20 soniyada yuklanmadi") }
+                main.postDelayed(timeout, 20_000)
                 WebView(ctx).apply {
                     setBackgroundColor(Color.TRANSPARENT)
                     isVerticalScrollBarEnabled = false
@@ -71,9 +83,17 @@ fun WebAvatar(
                     settings.allowContentAccess = false
                     settings.mediaPlaybackRequiresUserGesture = true
                     addJavascriptInterface(object {
-                        @JavascriptInterface fun onLoaded() = Unit
-                        @JavascriptInterface fun onError(msg: String) { main.post { currentOnError(msg) } }
+                        @JavascriptInterface fun onLoaded() { main.post { loaded = true; AvatarDiagnostics.save(ctx, null) } }
+                        @JavascriptInterface fun onError(msg: String) { main.post { fail(msg) } }
                     }, "MirjalolAvatar")
+                    webChromeClient = object : android.webkit.WebChromeClient() {
+                        override fun onConsoleMessage(m: android.webkit.ConsoleMessage): Boolean {
+                            if (m.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR && errors.length < 600) {
+                                errors.append(m.message().take(200)).append("; ")
+                            }
+                            return true
+                        }
+                    }
                     webViewClient = object : WebViewClient() {
                         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
                             loader.shouldInterceptRequest(request.url)
@@ -83,16 +103,57 @@ fun WebAvatar(
 
                         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                             // true: ilova yopilmaydi. WebView endi ishlatilmaydi, 2D avatarga o'tamiz.
-                            main.post { currentOnError("3D chizish jarayoni to'xtadi") }
+                            main.post { loaded = false; fail("3D chizish jarayoni to'xtadi") }
                             return true
                         }
                     }
                     val model = android.net.Uri.encode(source.url())
+                    tag = timeout
                     loadUrl("$HOST/assets/avatar/web/avatar.html?model=$model&state=${state.name}")
                 }
             },
             update = { wv -> wv.evaluateJavascript("window.setAvatarState&&setAvatarState('${state.name}')", null) },
-            onRelease = { wv -> wv.destroy() },
+            onRelease = { wv ->
+                (wv.tag as? Runnable)?.let { wv.handler?.removeCallbacks(it); Handler(Looper.getMainLooper()).removeCallbacks(it) }
+                wv.destroy()
+            },
         )
     }
+}
+
+private fun mimeOf(path: String): String = when (path.substringAfterLast('.', "").lowercase()) {
+    "html" -> "text/html"
+    "js", "mjs" -> "text/javascript"
+    "json" -> "application/json"
+    "glb" -> "model/gltf-binary"
+    "png" -> "image/png"
+    "jpg", "jpeg" -> "image/jpeg"
+    "txt" -> "text/plain"
+    else -> "application/octet-stream"
+}
+
+/** Ilova ichidagi fayllar, MIME turi aniq ko'rsatiladi (ES modullar uchun shart). */
+private class AssetHandler(private val ctx: android.content.Context) : WebViewAssetLoader.PathHandler {
+    override fun handle(path: String): WebResourceResponse? {
+        if (path.contains("..")) return null
+        return runCatching { WebResourceResponse(mimeOf(path), "utf-8", ctx.assets.open(path)) }.getOrNull()
+    }
+}
+
+/** Foydalanuvchi tanlagan .glb (faqat ilovaning avatar papkasidan). */
+private class UserFileHandler(private val dir: File) : WebViewAssetLoader.PathHandler {
+    override fun handle(path: String): WebResourceResponse? {
+        val f = File(dir, path.substringBefore('?'))
+        if (!f.canonicalPath.startsWith(dir.canonicalPath + File.separator) || !f.isFile) return null
+        return WebResourceResponse(mimeOf(f.name), null, f.inputStream())
+    }
+}
+
+/** Oxirgi 3D xatosi: Sozlamalarda ko'rsatiladi, foydalanuvchi nusxalab yuborishi mumkin. */
+object AvatarDiagnostics {
+    private fun prefs(ctx: android.content.Context) = ctx.getSharedPreferences("mirjalol_avatar_diag", android.content.Context.MODE_PRIVATE)
+    fun save(ctx: android.content.Context, error: String?) {
+        prefs(ctx).edit().apply { if (error == null) remove("error") else putString("error", error.take(1000)) }.apply()
+    }
+    fun read(ctx: android.content.Context): String? = prefs(ctx).getString("error", null)
 }

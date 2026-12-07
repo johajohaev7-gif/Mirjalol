@@ -170,8 +170,15 @@ private fun AvatarCard(vm: ChatViewModel) {
             scope.launch { status = vm.importAvatar(uri)?.let { "Xato: $it" } ?: "Avatar o'rnatildi. Bosh ekranni oching." }
         }
     }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val avatarError = remember { uz.mirjalol.app.avatar.AvatarDiagnostics.read(ctx) }
     GlassCard(Modifier.fillMaxWidth()) {
         Text("3D avatar", style = MaterialTheme.typography.titleMedium, color = MColors.Text)
+        avatarError?.let {
+            val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+            Text("Oxirgi 3D xatosi: $it", style = MaterialTheme.typography.labelSmall, color = MColors.Warn)
+            TextButton(onClick = { clipboard.setText(androidx.compose.ui.text.AnnotatedString(it)) }) { Text("Xatoni nusxalash") }
+        }
         Text(
             when {
                 file != null -> "Telefondan tanlangan model (${file!!.length() / 1024 / 1024} MB)"
