@@ -36,6 +36,13 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
+      # Bir xil debug imzo kaliti: yangi APK telefondagi eski ilova ustidan o'rnatiladi.
+      # Kalit repoga yozilmaydi; birinchi yig'ishda yaratiladi va Actions keshida saqlanadi.
+      - name: Debug imzo kaliti (kesh)
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: mirjalol-debug-keystore-v1
       - name: Unit testlar
         run: ./gradlew :core:test :app:testDebugUnitTest
       - name: APK yig'ish
