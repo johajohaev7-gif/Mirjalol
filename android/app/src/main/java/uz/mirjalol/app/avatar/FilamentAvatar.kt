@@ -96,6 +96,9 @@ private class AvatarController(
     private val choreographer = Choreographer.getInstance()
     private var startNanos = 0L
     private var running = false
+    private var headEntity = 0
+    private val headLocal = FloatArray(16)
+    private var headBase: FloatArray? = null
 
     init {
         viewer.view.blendMode = View.BlendMode.TRANSLUCENT
@@ -112,9 +115,6 @@ private class AvatarController(
         headEntity = viewer.asset?.getEntitiesByName("Head")?.firstOrNull() ?: 0
     }
 
-    private var headEntity = 0
-    private val headLocal = FloatArray(16)
-
     /**
      * Modeldagi animatsiya (masalan, Avaturn'ning "Idle") doimiy o'ynaydi. Lab harakati uchun
      * blendshape bo'lmasa, gapirish paytida bosh biroz qimirlaydi.
@@ -128,7 +128,8 @@ private class AvatarController(
         if (headEntity != 0 && (s == AssistantState.SPEAKING || s == AssistantState.LISTENING)) {
             val tm = engine.transformManager
             val inst = tm.getInstance(headEntity)
-            tm.getTransform(inst, headLocal)
+            if (animator.animationCount > 0) tm.getTransform(inst, headLocal)
+            else (headBase ?: FloatArray(16).also { tm.getTransform(inst, it); headBase = it }).copyInto(headLocal)
             val a = if (s == AssistantState.SPEAKING) 0.045f * sin(t * 5.5f) * sin(t * 1.7f) else 0.06f
             tm.setTransform(inst, rotateX(headLocal, a))
         }
