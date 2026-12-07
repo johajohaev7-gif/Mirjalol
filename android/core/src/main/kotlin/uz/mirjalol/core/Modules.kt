@@ -1,0 +1,31 @@
+package uz.mirjalol.core
+
+/** Modul holati. Tayyor bo'lmagan modul hech qachon tayyor deb ko'rsatilmaydi. */
+enum class ModuleStatus { READY, PARTIAL, PLANNED }
+
+data class AssistantModule(
+    val id: String,
+    val title: String,
+    val description: String,
+    val stage: Int,
+    val status: ModuleStatus,
+)
+
+object ModuleRegistry {
+    val all: List<AssistantModule> = listOf(
+        AssistantModule("chat", "Matnli muloqot", "Chat oynasi; hozircha offline buyruqlar, AI 2-bosqichda", 2, ModuleStatus.PARTIAL),
+        AssistantModule("voice", "Ovozli yordamchi", "Nutqni matnga va matnni nutqqa aylantirish, 30+ til", 3, ModuleStatus.PLANNED),
+        AssistantModule("avatar", "3D avatar", "Animatsiyali avatar, lab sinxroni", 4, ModuleStatus.PLANNED),
+        AssistantModule("offline", "Offline rejim", "Mahalliy baza, oddiy buyruqlar, sinxron navbati", 5, ModuleStatus.PARTIAL),
+        AssistantModule("vision", "Computer Vision", "Yuz, obyekt, OCR, rasm tahlili", 6, ModuleStatus.PLANNED),
+        AssistantModule("finance", "Moliya", "Daromad, xarajat, budjet, hisobotlar", 7, ModuleStatus.PLANNED),
+        AssistantModule("trading", "Trading", "Bozor tahlili, backtest, demo savdo", 7, ModuleStatus.PLANNED),
+        AssistantModule("shop", "Shopify va Marketplace", "Mahsulot, buyurtma, ombor, statistika", 8, ModuleStatus.PLANNED),
+        AssistantModule("freelance", "Freelance", "Buyurtmalar, mijozlar, takliflar, vaqt hisobi", 8, ModuleStatus.PLANNED),
+        AssistantModule("video", "Video montaj", "Kesish, birlashtirish, subtitr, ssenariy", 9, ModuleStatus.PLANNED),
+        AssistantModule("gamedev", "O'yin yaratish", "Unity va Godot bilan prototiplar", 9, ModuleStatus.PLANNED),
+        AssistantModule("windows", "Windows boshqaruvi", "Dasturlar, fayllar, skriptlar", 10, ModuleStatus.PLANNED),
+    )
+
+    fun byId(id: String): AssistantModule? = all.firstOrNull { it.id == id }
+}

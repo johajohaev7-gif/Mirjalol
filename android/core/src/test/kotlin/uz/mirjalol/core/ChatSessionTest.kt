@@ -1,0 +1,44 @@
+package uz.mirjalol.core
+
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ChatSessionTest {
+    private class FakeEngine(val answer: String = "ok", val fail: Boolean = false) : AssistantEngine {
+        override suspend fun reply(userText: String, history: List<ChatMessage>): AssistantReply {
+            if (fail) error("tarmoq yo'q")
+            return AssistantReply(answer, ReplySource.OFFLINE_RULES)
+        }
+    }
+
+    @Test fun sendAddsUserAndAssistantMessages() = runTest {
+        val s = ChatSession(FakeEngine("javob"), now = { 0L })
+        s.send("  salom ")
+        val m = s.state.value.messages
+        assertEquals(2, m.size)
+        assertEquals("salom", m[0].text)
+        assertEquals(ChatMessage.Author.ASSISTANT, m[1].author)
+        assertEquals("javob", m[1].text)
+        assertEquals(AssistantState.IDLE, s.state.value.assistantState)
+    }
+
+    @Test fun blankMessageIgnored() = runTest {
+        val s = ChatSession(FakeEngine())
+        s.send("   ")
+        assertTrue(s.state.value.messages.isEmpty())
+    }
+
+    @Test fun engineErrorShownNotCrashed() = runTest {
+        val s = ChatSession(FakeEngine(fail = true))
+        s.send("x")
+        assertTrue(s.state.value.messages.last().text.startsWith("Xatolik"))
+        assertEquals(AssistantState.IDLE, s.state.value.assistantState)
+    }
+
+    @Test fun registryHasNoFakeReadyModules() {
+        // 1-bosqichda hech bir modul to'liq tayyor deb belgilanmagan bo'lishi kerak.
+        assertTrue(ModuleRegistry.all.none { it.status == ModuleStatus.READY })
+    }
+}
