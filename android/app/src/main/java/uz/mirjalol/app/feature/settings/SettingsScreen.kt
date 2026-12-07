@@ -155,17 +155,17 @@ private fun AvatarCard(vm: ChatViewModel) {
     GlassCard(Modifier.fillMaxWidth()) {
         Text("3D avatar", style = MaterialTheme.typography.titleMedium, color = MColors.Text)
         Text(
-            if (file != null) "O'rnatilgan (${file!!.length() / 1024 / 1024} MB)" else "Tanlanmagan · 2D avatar ko'rsatiladi",
+            if (file != null) "Sizning modelingiz (${file!!.length() / 1024 / 1024} MB)" else "Standart Mirjalol avatari",
             style = MaterialTheme.typography.bodyMedium, color = if (file != null) MColors.Good else MColors.TextDim,
         )
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { picker.launch(arrayOf("*/*")) }) { Text(".glb faylni tanlash") }
-            if (file != null) TextButton(onClick = { vm.removeAvatar(); status = "O'chirildi" }) { Text("O'chirish") }
+            if (file != null) TextButton(onClick = { vm.removeAvatar(); status = "Standart avatarga qaytildi" }) { Text("Standartga qaytarish") }
         }
         status?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MColors.TextDim) }
         Text(
-            "Avaturn'da yaratilgan .glb faylni telefonga yuklab, shu yerda tanlang. Fayl faqat shu telefonda saqlanadi.",
+            "Xohlasangiz, o'zingizning .glb modelingizni (masalan, Avaturn'dan) tanlang. Fayl faqat shu telefonda saqlanadi.",
             style = MaterialTheme.typography.labelSmall, color = MColors.TextDim,
         )
     }

@@ -11,20 +11,31 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.google.android.filament.Engine
 import com.google.android.filament.View
 import com.google.android.filament.android.UiHelper
-import com.google.android.filament.utils.Float3
 import com.google.android.filament.utils.Manipulator
 import com.google.android.filament.utils.ModelViewer
 import com.google.android.filament.utils.Utils
 import uz.mirjalol.core.AssistantState
-import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
 
+/** Model manbai: ilova ichidagi standart avatar yoki foydalanuvchi tanlagan .glb fayl. */
+sealed interface AvatarSource {
+    fun read(ctx: android.content.Context): ByteArray
+
+    data object Bundled : AvatarSource {
+        override fun read(ctx: android.content.Context) = ctx.assets.open("avatar/mirjalol.glb").use { it.readBytes() }
+    }
+
+    data class UserFile(val file: java.io.File, val stamp: Long = file.lastModified()) : AvatarSource {
+        override fun read(ctx: android.content.Context) = file.readBytes()
+    }
+}
+
 /**
- * Realistik 3D avatar (GLB) ni Filament bilan chizadi.
+ * 3D avatar (GLB) ni Filament bilan chizadi.
  *
  * Avaturn kabi xizmatlar modelga ARKit blendshape'larini (jawOpen, eyeBlinkLeft, ...) qo'shadi.
  * Biz ularni holatga qarab boshqaramiz: kutishda ko'z qisish, o'ylashda ko'zni biroz qisish,
@@ -32,7 +43,7 @@ import kotlin.math.sin
  */
 @Composable
 fun FilamentAvatar(
-    file: File,
+    source: AvatarSource,
     state: AssistantState,
     onError: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -40,13 +51,13 @@ fun FilamentAvatar(
     val currentState by rememberUpdatedState(state)
     val currentOnError by rememberUpdatedState(onError)
 
-    key(file) {
+    key(source) {
         AndroidView(
             modifier = modifier,
             factory = { ctx ->
                 TextureView(ctx).also { tv ->
                     tv.isOpaque = false
-                    val controller = runCatching { AvatarController(tv, file) { currentState } }
+                    val controller = runCatching { AvatarController(tv, source.read(ctx)) { currentState } }
                         .onFailure { currentOnError(it.message ?: it.javaClass.simpleName) }
                         .getOrNull()
                     tv.tag = controller
@@ -60,17 +71,17 @@ fun FilamentAvatar(
 
 private class AvatarController(
     textureView: TextureView,
-    file: File,
+    bytes: ByteArray,
     private val state: () -> AssistantState,
 ) : Choreographer.FrameCallback {
 
     private val engine = Engine.create()
     private val uiHelper = UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK).apply { isOpaque = false }
 
-    // Bosh va yelka ko'rinadigan kamera (Avaturn modellari to'liq tanali, balandligi 2 birlikka moslanadi).
+    // Kamera qo'zg'almas; modelning o'zi kadrga joylanadi (frameModel).
     private val manipulator = Manipulator.Builder()
-        .targetPosition(0f, HEAD_Y, 0f)
-        .orbitHomePosition(0f, HEAD_Y, 0.85f)
+        .targetPosition(0f, 0f, 0f)
+        .orbitHomePosition(0f, 0f, CAMERA_DISTANCE)
         .viewport(1, 1)
         .build(Manipulator.Mode.ORBIT)
 
@@ -87,11 +98,33 @@ private class AvatarController(
             clear = true
             clearColor = doubleArrayOf(0.0, 0.0, 0.0, 0.0)
         }
-        val bytes = file.readBytes()
         val buffer = ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder()).put(bytes).also { it.rewind() }
         viewer.loadModelGlb(buffer)
-        viewer.transformToUnitCube(Float3(0f, 0f, 0f))
+        frameModel()
         collectMorphTargets()
+    }
+
+    /**
+     * Bust (bosh + yelka, < 1 m) bo'lsa butunlay ko'rsatadi; to'liq tanali odam modeli
+     * (masalan, Avaturn) bo'lsa faqat bosh va yelkalarni kadrga oladi.
+     */
+    private fun frameModel() {
+        val asset = viewer.asset ?: return
+        val box = asset.boundingBox
+        val h = box.halfExtentY * 2f
+        if (h <= 0f) return
+        val fullBody = h > 1.0f
+        val shownHeight = if (fullBody) h * 0.30f else h
+        val focusY = if (fullBody) box.centerY + box.halfExtentY - h * 0.15f else box.centerY
+        val s = VIEW_HEIGHT / shownHeight
+        val m = floatArrayOf(
+            s, 0f, 0f, 0f,
+            0f, s, 0f, 0f,
+            0f, 0f, s, 0f,
+            -s * box.centerX, -s * focusY, -s * box.centerZ, 1f,
+        )
+        val tm = engine.transformManager
+        tm.setTransform(tm.getInstance(asset.root), m)
     }
 
     private fun collectMorphTargets() {
@@ -164,7 +197,8 @@ private class AvatarController(
     }
 
     companion object {
-        private const val HEAD_Y = 0.86f
+        private const val CAMERA_DISTANCE = 2.2f
+        private const val VIEW_HEIGHT = 1.55f
 
         init {
             Utils.init()

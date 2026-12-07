@@ -13,13 +13,17 @@ import uz.mirjalol.app.ui.components.AvatarOrb
 import uz.mirjalol.core.AssistantState
 import java.io.File
 
-/** 3D model tanlangan bo'lsa uni, aks holda (yoki yuklashda xato bo'lsa) 2D avatarni ko'rsatadi. */
+/**
+ * 3D avatar: foydalanuvchi .glb tanlagan bo'lsa o'shani, aks holda ilovadagi standart Mirjalol
+ * modelini ko'rsatadi. 3D yuklanmasa (eski telefon, buzilgan fayl), 2D avatarga qaytadi.
+ */
 @Composable
 fun AvatarView(state: AssistantState, file: File?, modifier: Modifier = Modifier, size: Dp = 220.dp) {
-    var failed by remember(file) { mutableStateOf(false) }
-    if (file == null || failed) {
+    val source = if (file != null) AvatarSource.UserFile(file) else AvatarSource.Bundled
+    var failed by remember(source) { mutableStateOf(false) }
+    if (failed) {
         AvatarOrb(state, modifier, size)
     } else {
-        FilamentAvatar(file, state, onError = { failed = true }, modifier = modifier.size(size))
+        FilamentAvatar(source, state, onError = { failed = true }, modifier = modifier.size(size))
     }
 }
