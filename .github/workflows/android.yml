@@ -41,8 +41,16 @@ jobs:
       - name: Debug imzo kaliti (kesh)
         uses: actions/cache@v4
         with:
-          path: ~/.android/debug.keystore
-          key: mirjalol-debug-keystore-v1
+          path: ~/mirjalol-keys/debug.keystore
+          key: mirjalol-debug-keystore-v2
+      - name: Imzo kaliti yo'q bo'lsa bir marta yaratish
+        run: |
+          mkdir -p ~/mirjalol-keys
+          if [ ! -f ~/mirjalol-keys/debug.keystore ]; then
+            keytool -genkeypair -keystore ~/mirjalol-keys/debug.keystore -storepass android -keypass android \
+              -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Mirjalol Debug,O=Mirjalol,C=UZ"
+          fi
+          echo "MIRJALOL_DEBUG_KEYSTORE=$HOME/mirjalol-keys/debug.keystore" >> "$GITHUB_ENV"
       - name: Unit testlar
         run: ./gradlew :core:test :app:testDebugUnitTest
       - name: APK yig'ish

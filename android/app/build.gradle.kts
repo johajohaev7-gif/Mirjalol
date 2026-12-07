@@ -12,10 +12,21 @@ android {
         applicationId = "uz.mirjalol.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.4.3"
+        versionCode = 8
+        versionName = "0.4.4"
         // Server manzili va qurilma tokeni ilovaning Sozlamalar ekranida kiritiladi.
         // AI (Claude) API kaliti faqat serverda turadi va ilovaga hech qachon tushmaydi.
+    }
+
+    // CI'da har yig'ish bir xil kalit bilan imzolanadi (kalit Actions keshida, repoda emas), shunda
+    // yangi APK telefondagi eski ilova ustidan o'rnatiladi. Lokal yig'ishda standart debug kaliti.
+    System.getenv("MIRJALOL_DEBUG_KEYSTORE")?.let { path ->
+        if (file(path).exists()) signingConfigs.getByName("debug") {
+            storeFile = file(path)
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
