@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.brain import memory
-from app.brain.providers import ChatTurn, LLMProvider, LLMResult
+from app.brain.providers import complete_streaming, ChatTurn, LLMProvider, LLMResult
 from app.db import AuditLog, Conversation, Device, Message
 
 SYSTEM_PROMPT = """Sen Mirjalol 2.0 — foydalanuvchining shaxsiy AI yordamchisisan.
@@ -46,11 +46,18 @@ class Brain:
             turns.pop(0)
         return turns
 
-    async def chat(self, db: Session, device: Device, text: str, conversation_id: int | None) -> tuple[int, LLMResult]:
+    async def chat(self, db: Session, device: Device, text: str, conversation_id: int | None,
+                   on_delta=None) -> tuple[int, LLMResult]:
         conv = self._conversation(db, device, conversation_id)
         command = memory.handle_command(db, device, text)
         if command is not None:
             result = LLMResult(text=command.text, model="memory")
+            if on_delta:
+                on_delta(result.text)
+        elif on_delta:
+            history = self._history(db, conv) + [ChatTurn("user", text)]
+            system = SYSTEM_PROMPT + memory.prompt_block(memory.facts_for(db, device))
+            result = await complete_streaming(self.provider, system, history, on_delta)
         else:
             history = self._history(db, conv) + [ChatTurn("user", text)]
             system = SYSTEM_PROMPT + memory.prompt_block(memory.facts_for(db, device))

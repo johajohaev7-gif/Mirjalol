@@ -27,19 +27,38 @@ class ChatSession(
 
     suspend fun send(text: String) {
         val trimmed = text.trim()
-        if (trimmed.isEmpty() || _state.value.assistantState == AssistantState.THINKING) return
+        if (trimmed.isEmpty() || busy) return
+        busy = true
+        try { exchange(trimmed) } finally { busy = false }
+    }
+
+    private var busy = false
+
+    private suspend fun exchange(trimmed: String) {
         val userMsg = ChatMessage(nextId++, ChatMessage.Author.USER, trimmed, now())
         _state.update { it.copy(messages = it.messages + userMsg, assistantState = AssistantState.THINKING) }
+        val history = _state.value.messages
+        val botId = nextId++
+        // Javob so'zma-so'z kelsa, bitta xabar yangilanib boradi; avatar shu paytda "gapiradi".
+        val onPartial: (String) -> Unit = { partial ->
+            _state.update { st ->
+                val msg = ChatMessage(botId, ChatMessage.Author.ASSISTANT, partial, now())
+                val msgs = if (st.messages.any { it.id == botId }) st.messages.map { if (it.id == botId) msg else it } else st.messages + msg
+                st.copy(messages = msgs, assistantState = AssistantState.SPEAKING)
+            }
+        }
         val (reply, source) = try {
-            engine.reply(trimmed, _state.value.messages).let { it.text to it.source }
+            engine.replyStreaming(trimmed, history, onPartial).let { it.text to it.source }
         } catch (e: Exception) {
             "Xatolik yuz berdi: ${e.message ?: "noma'lum"}. Qayta urinib ko'ring." to null
         }
-        val botMsg = ChatMessage(nextId++, ChatMessage.Author.ASSISTANT, reply, now())
+        val botMsg = ChatMessage(botId, ChatMessage.Author.ASSISTANT, reply, now())
         // Ovoz (3-bosqich) qo'shilgunga qadar: javob ko'rsatilayotganda avatar qisqa "gapiradi".
-        _state.update {
-            it.copy(messages = it.messages + botMsg, assistantState = AssistantState.SPEAKING, lastReplySource = source ?: it.lastReplySource)
+        _state.update { st ->
+            val msgs = if (st.messages.any { it.id == botId }) st.messages.map { if (it.id == botId) botMsg else it } else st.messages + botMsg
+            st.copy(messages = msgs, assistantState = AssistantState.SPEAKING, lastReplySource = source ?: st.lastReplySource)
         }
+        busy = false // gapirish animatsiyasi paytida yangi savol yozish mumkin
         delay(speakingMillis(reply))
         _state.update { if (it.assistantState == AssistantState.SPEAKING) it.copy(assistantState = AssistantState.IDLE) else it }
     }

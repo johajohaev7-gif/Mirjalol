@@ -128,3 +128,43 @@ def test_me_checks_token():
     client, token, _ = make(RecordingProvider())
     assert client.get("/v1/me", headers=auth(token)).json() == {"device": "test-telefon"}
     assert client.get("/v1/me", headers=auth("mj_x")).status_code == 401
+
+
+class StreamingProvider:
+    async def complete(self, system, history):
+        raise AssertionError("stream ishlatilishi kerak")
+
+    async def stream(self, system, history, on_delta):
+        for p in ["Sa", "lom", "!"]:
+            on_delta(p)
+        return LLMResult(text="Salom!", model="stream-model")
+
+
+def _ndjson(resp):
+    import json as _json
+    return [_json.loads(x) for x in resp.text.splitlines() if x.strip()]
+
+
+def test_chat_stream_sends_deltas_then_done_and_saves():
+    client, token, sessions = make(StreamingProvider())
+    r = client.post("/v1/chat/stream", json={"message": "salom"}, headers={"Authorization": f"Bearer {token}"})
+    assert r.status_code == 200
+    items = _ndjson(r)
+    assert [i["delta"] for i in items if "delta" in i] == ["Sa", "lom", "!"]
+    assert items[-1]["done"] is True and items[-1]["reply"] == "Salom!"
+    with sessions() as db:
+        assert [m.content for m in db.query(Message).order_by(Message.id)] == ["salom", "Salom!"]
+
+
+def test_chat_stream_fallback_and_error():
+    client, token, _ = make(RecordingProvider())
+    items = _ndjson(client.post("/v1/chat/stream", json={"message": "x"}, headers={"Authorization": f"Bearer {token}"}))
+    assert items[0] == {"delta": "javob 1"} and items[-1]["done"]
+    client, token, _ = make(FailingProvider())
+    items = _ndjson(client.post("/v1/chat/stream", json={"message": "x"}, headers={"Authorization": f"Bearer {token}"}))
+    assert items[-1]["status"] == 503 and "kalit" in items[-1]["error"]
+
+
+def test_chat_stream_requires_token():
+    client, _, _ = make(RecordingProvider())
+    assert client.post("/v1/chat/stream", json={"message": "x"}).status_code == 401

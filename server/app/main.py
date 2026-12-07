@@ -1,7 +1,11 @@
 """Mirjalol 2.0 server (2-bosqich): autentifikatsiya, AI miyasi, suhbat xotirasi."""
-from collections.abc import Iterator
+import asyncio
+import json
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -35,7 +39,17 @@ class ChatResponse(BaseModel):
 def create_app(settings: Settings | None = None, provider: LLMProvider | None = None,
                session_factory: sessionmaker | None = None) -> FastAPI:
     settings = settings or load_settings()
-    app = FastAPI(title="Mirjalol 2.0", version=VERSION)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        # Mahalliy modelni oldindan yuklab qo'yish: birinchi javob ham tez bo'lsin.
+        warm = getattr(app.state.brain.provider, "warm_up", None)
+        task = asyncio.create_task(warm()) if warm else None
+        yield
+        if task and not task.done():
+            task.cancel()
+
+    app = FastAPI(title="Mirjalol 2.0", version=VERSION, lifespan=lifespan)
     app.state.sessions = session_factory or make_session_factory(settings.database_url)
     app.state.brain = Brain(
         provider or build_provider(settings.llm_provider, settings.model, settings.effort, settings.ollama_url),
@@ -82,6 +96,40 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
         except ProviderError as e:
             raise HTTPException(e.status_code, str(e)) from e
         return ChatResponse(conversation_id=conv_id, reply=result.text, model=result.model, refused=result.refused)
+
+    @app.post("/v1/chat/stream")
+    async def chat_stream(body: ChatRequest, request: Request, device: Device = Depends(get_device)) -> StreamingResponse:
+        """Javob tayyor bo'lishini kutmasdan, so'zma-so'z yuboradi (NDJSON: har qatorda bitta JSON)."""
+        queue: asyncio.Queue[dict | None] = asyncio.Queue()
+        sessions = request.app.state.sessions
+        brain = request.app.state.brain
+
+        async def run() -> None:
+            try:
+                with sessions() as db:
+                    conv_id, result = await brain.chat(
+                        db, device, body.message.strip(), body.conversation_id,
+                        on_delta=lambda d: queue.put_nowait({"delta": d}),
+                    )
+                await queue.put({"done": True, "conversation_id": conv_id, "reply": result.text,
+                                 "model": result.model, "refused": result.refused})
+            except ProviderError as e:
+                await queue.put({"error": str(e), "status": e.status_code})
+            except Exception:  # noqa: BLE001 - foydalanuvchiga ichki tafsilot ko'rsatilmaydi
+                await queue.put({"error": "Serverda kutilmagan xato.", "status": 500})
+            finally:
+                await queue.put(None)
+
+        async def lines() -> AsyncIterator[bytes]:
+            task = asyncio.create_task(run())
+            try:
+                while (item := await queue.get()) is not None:
+                    yield (json.dumps(item, ensure_ascii=False) + "\n").encode()
+            finally:
+                if not task.done():
+                    task.cancel()
+
+        return StreamingResponse(lines(), media_type="application/x-ndjson")
 
     return app
 

@@ -53,4 +53,18 @@ class CloudEngineTest {
         val r = FallbackAssistantEngine(null, offline).reply("soat", emptyList())
         assertEquals(ReplySource.OFFLINE_RULES, r.source)
     }
+
+    @Test fun cloudStreamsAccumulatedText() = runTest {
+        val api = object : AssistantApi {
+            override suspend fun chat(message: String, conversationId: Long?) = error("stream kerak")
+            override suspend fun chatStream(message: String, conversationId: Long?, onDelta: (String) -> Unit): ApiReply {
+                onDelta("Sa"); onDelta("lom")
+                return ApiReply(7, "Salom", "m")
+            }
+        }
+        val parts = mutableListOf<String>()
+        val r = FallbackAssistantEngine(CloudAssistantEngine(api), offline).replyStreaming("x", emptyList()) { parts += it }
+        assertEquals(listOf("Sa", "Salom"), parts)
+        assertEquals("Salom", r.text)
+    }
 }

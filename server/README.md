@@ -48,3 +48,17 @@ pytest
 ```
 
 Testlar haqiqiy AI'ga so'rov yubormaydi (soxta provayder bilan ishlaydi).
+
+## Tezlik (videokartasiz kompyuter)
+
+- Javob telefonga so'zma-so'z keladi (`POST /v1/chat/stream`), to'liq javobni kutish shart emas.
+- Ollama sozlamalari: fikrlash rejimi o'chiq, kontekst 2048 token, javob 400 token bilan cheklangan,
+  model 4 soat xotirada turadi va server ishga tushganda oldindan yuklanadi. Suhbat tarixidan oxirgi 12 xabar yuboriladi.
+- **Tezroq lokal model:** `start-fast.bat` (qwen3:1.7b, taxminan 2 barobar tez, sifati pastroq).
+- **Bulut tez rejimi (Gemini, bepul tarif):** `server\.env` fayliga yozing:
+  ```
+  MIRJALOL_LLM_PROVIDER=gemini
+  MIRJALOL_MODEL=gemini-3.8-flash
+  GEMINI_API_KEY=<aistudio.google.com/apikey dan olingan kalit>
+  ```
+  So'ng `start-windows.bat`. Bepul tarifda Google so'rovlardan foydalanishi mumkin; maxfiy narsalarni yozmang.

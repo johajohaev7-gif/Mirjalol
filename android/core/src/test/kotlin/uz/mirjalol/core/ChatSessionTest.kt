@@ -56,4 +56,24 @@ class ChatSessionTest {
         // 1-bosqichda hech bir modul to'liq tayyor deb belgilanmagan bo'lishi kerak.
         assertTrue(ModuleRegistry.all.none { it.status == ModuleStatus.READY })
     }
+
+    private class StreamingEngine : AssistantEngine {
+        val seen = mutableListOf<List<ChatMessage>>()
+        lateinit var session: ChatSession
+        override suspend fun reply(userText: String, history: List<ChatMessage>) = error("stream kerak")
+        override suspend fun replyStreaming(userText: String, history: List<ChatMessage>, onPartial: (String) -> Unit): AssistantReply {
+            onPartial("Sa"); seen += session.state.value.messages
+            onPartial("Salom"); seen += session.state.value.messages
+            return AssistantReply("Salom!", ReplySource.CLOUD_AI)
+        }
+    }
+
+    @Test fun streamingUpdatesOneAssistantMessage() = runTest {
+        val e = StreamingEngine()
+        val s = ChatSession(e, now = { 0L }).also { e.session = it }
+        s.send("hi")
+        assertEquals(listOf("hi", "Sa"), e.seen[0].map { it.text })
+        assertEquals(listOf("hi", "Salom"), e.seen[1].map { it.text })
+        assertEquals(listOf("hi", "Salom!"), s.state.value.messages.map { it.text })
+    }
 }

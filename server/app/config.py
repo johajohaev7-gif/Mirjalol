@@ -20,6 +20,6 @@ def load_settings() -> Settings:
         model=os.getenv("MIRJALOL_MODEL", "qwen3:4b"),
         effort=os.getenv("MIRJALOL_EFFORT", "medium"),
         database_url=os.getenv("MIRJALOL_DATABASE_URL", "sqlite:///./mirjalol.db"),
-        history_limit=int(os.getenv("MIRJALOL_HISTORY_LIMIT", "40")),
+        history_limit=int(os.getenv("MIRJALOL_HISTORY_LIMIT", "12")),
         ollama_url=os.getenv("MIRJALOL_OLLAMA_URL", "http://localhost:11434"),
     )

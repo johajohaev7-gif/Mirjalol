@@ -37,9 +37,15 @@ if not exist ".venv\.ready" (
 )
 set "VPY=.venv\Scripts\python.exe"
 
-if "%MIRJALOL_MODEL%"=="" set MIRJALOL_MODEL=qwen3:4b
-where ollama >nul 2>nul || (echo Ollama topilmadi: https://ollama.com/download dan o'rnating & pause & exit /b 1)
-ollama pull %MIRJALOL_MODEL%
+REM .env faylidagi sozlamalar (masalan, Gemini tez rejimi). Kalitlar faqat shu faylda, git'ga kirmaydi.
+if exist ".env" for /f "usebackq eol=# tokens=1,* delims==" %%a in (".env") do if not "%%b"=="" if not defined %%a set "%%a=%%b"
+if "%MIRJALOL_LLM_PROVIDER%"=="" set MIRJALOL_LLM_PROVIDER=ollama
+if /i "%MIRJALOL_LLM_PROVIDER%"=="ollama" (
+  if "%MIRJALOL_MODEL%"=="" set MIRJALOL_MODEL=qwen3:4b
+  where ollama >nul 2>nul || (echo Ollama topilmadi: https://ollama.com/download dan o'rnating & pause & exit /b 1)
+  ollama pull !MIRJALOL_MODEL!
+)
+echo AI: %MIRJALOL_LLM_PROVIDER% / !MIRJALOL_MODEL!
 for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /c:"IPv4"') do (
   set ip=%%a
   echo Telefonda server manzili: http://!ip: =!:8000

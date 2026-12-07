@@ -51,12 +51,20 @@ def test_ollama_request_and_think_stripping():
 
     def handler(req: httpx.Request):
         seen.update(json.loads(req.content))
-        return httpx.Response(200, json={"message": {"role": "assistant", "content": "<think>hmm</think>\nSalom!"}})
+        lines = [
+            {"message": {"role": "assistant", "content": "<think>hmm</think>"}, "done": False},
+            {"message": {"role": "assistant", "content": "\nSalom"}, "done": False},
+            {"message": {"role": "assistant", "content": "!"}, "done": True, "done_reason": "stop"},
+        ]
+        return httpx.Response(200, content="\n".join(json.dumps(x) for x in lines).encode())
 
-    r = asyncio.run(_ollama(handler).complete("sys", [ChatTurn("user", "salom")]))
+    deltas = []
+    r = asyncio.run(_ollama(handler).stream("sys", [ChatTurn("user", "salom")], deltas.append))
     assert r.text == "Salom!" and r.model == "ollama/qwen3:8b"
-    assert seen["stream"] is False
+    assert "".join(deltas).strip() == "Salom!"
+    assert seen["stream"] is True
     assert seen["think"] is False
+    assert seen["options"]["num_ctx"] == 2048 and seen["options"]["num_predict"] == 400
     assert seen["messages"][0] == {"role": "system", "content": "sys"}
 
 
@@ -77,3 +85,49 @@ def test_ollama_not_running():
         raise AssertionError("xato kutilgan edi")
     except ProviderError as e:
         assert e.status_code == 503 and "Ollama" in str(e)
+
+
+def test_ollama_length_cut_is_marked():
+    def handler(req):
+        return httpx.Response(200, content=json.dumps(
+            {"message": {"content": "uzun"}, "done": True, "done_reason": "length"}).encode())
+    r = asyncio.run(_ollama(handler).complete("s", [ChatTurn("user", "x")]))
+    assert r.text.endswith("…")
+
+
+def _gemini(handler, key="k"):
+    from app.brain.providers import GeminiProvider
+    return GeminiProvider("gemini-test", key, transport=httpx.MockTransport(handler))
+
+
+def test_gemini_streams_and_maps_roles():
+    seen = {}
+
+    def handler(req):
+        seen["url"] = str(req.url)
+        seen["key"] = req.headers.get("x-goog-api-key")
+        seen["body"] = json.loads(req.content)
+        sse = "".join(
+            "data: " + json.dumps({"candidates": [{"content": {"parts": [{"text": t}]}}]}) + "\n\n" for t in ["Sa", "lom"]
+        )
+        return httpx.Response(200, content=sse.encode())
+
+    deltas = []
+    r = asyncio.run(_gemini(handler).stream("sys", [ChatTurn("user", "a"), ChatTurn("assistant", "b"), ChatTurn("user", "c")], deltas.append))
+    assert r.text == "Salom" and deltas == ["Sa", "lom"]
+    assert ":streamGenerateContent" in seen["url"] and "alt=sse" in seen["url"] and seen["key"] == "k"
+    assert [c["role"] for c in seen["body"]["contents"]] == ["user", "model", "user"]
+    assert seen["body"]["systemInstruction"]["parts"][0]["text"] == "sys"
+
+
+def test_gemini_errors_are_friendly():
+    try:
+        asyncio.run(_gemini(lambda req: httpx.Response(429)).complete("s", [ChatTurn("user", "x")]))
+        assert False
+    except ProviderError as e:
+        assert e.status_code == 429 and "limit" in str(e)
+    try:
+        asyncio.run(_gemini(lambda req: httpx.Response(200), key=None).complete("s", [ChatTurn("user", "x")]))
+        assert False
+    except ProviderError as e:
+        assert "GEMINI_API_KEY" in str(e)

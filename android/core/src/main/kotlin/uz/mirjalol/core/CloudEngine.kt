@@ -4,6 +4,10 @@ package uz.mirjalol.core
 interface AssistantApi {
     /** @return serverning javobi; tarmoq yoki server xatosida [ApiException] tashlaydi. */
     suspend fun chat(message: String, conversationId: Long?): ApiReply
+
+    /** Oqim: har bir yangi matn bo'lagi [onDelta] ga keladi. Standart: oddiy [chat]. */
+    suspend fun chatStream(message: String, conversationId: Long?, onDelta: (String) -> Unit): ApiReply =
+        chat(message, conversationId)
 }
 
 data class ApiReply(val conversationId: Long, val reply: String, val model: String)
@@ -27,6 +31,13 @@ class CloudAssistantEngine(private val api: AssistantApi) : AssistantEngine {
         return AssistantReply(r.reply, ReplySource.CLOUD_AI)
     }
 
+    override suspend fun replyStreaming(userText: String, history: List<ChatMessage>, onPartial: (String) -> Unit): AssistantReply {
+        val sb = StringBuilder()
+        val r = api.chatStream(userText, conversationId) { d -> sb.append(d); onPartial(sb.toString()) }
+        conversationId = r.conversationId
+        return AssistantReply(r.reply, ReplySource.CLOUD_AI)
+    }
+
     fun resetConversation() {
         conversationId = null
     }
@@ -40,10 +51,13 @@ class FallbackAssistantEngine(
     private val cloud: CloudAssistantEngine?,
     private val offline: OfflineCommandEngine,
 ) : AssistantEngine {
-    override suspend fun reply(userText: String, history: List<ChatMessage>): AssistantReply {
+    override suspend fun reply(userText: String, history: List<ChatMessage>): AssistantReply =
+        replyStreaming(userText, history) {}
+
+    override suspend fun replyStreaming(userText: String, history: List<ChatMessage>, onPartial: (String) -> Unit): AssistantReply {
         if (cloud == null) return offline.reply(userText, history)
         return try {
-            cloud.reply(userText, history)
+            cloud.replyStreaming(userText, history, onPartial)
         } catch (e: ApiException) {
             if (e.isConnectivity) {
                 val local = offline.answer(userText)

@@ -8,4 +8,8 @@ package uz.mirjalol.core
  */
 interface AssistantEngine {
     suspend fun reply(userText: String, history: List<ChatMessage>): AssistantReply
+
+    /** Javobni bo'laklab beradi ([onPartial] ga shu paytgacha yig'ilgan matn). Standart: bir martada. */
+    suspend fun replyStreaming(userText: String, history: List<ChatMessage>, onPartial: (String) -> Unit): AssistantReply =
+        reply(userText, history)
 }
