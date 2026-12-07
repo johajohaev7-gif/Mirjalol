@@ -10,6 +10,7 @@ import uz.mirjalol.app.ui.theme.MirjalolTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CrashLog.install(this)
         enableEdgeToEdge()
         setContent { MirjalolTheme { MirjalolApp() } }
     }

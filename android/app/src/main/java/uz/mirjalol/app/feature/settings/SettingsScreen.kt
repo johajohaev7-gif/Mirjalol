@@ -88,6 +88,7 @@ fun SettingsScreen(vm: ChatViewModel) {
         ServerCard(vm)
 
         AvatarCard(vm)
+        CrashCard()
 
         GlassCard(Modifier.fillMaxWidth()) {
             Text("Xavfsizlik", style = MaterialTheme.typography.titleMedium, color = MColors.Text)
@@ -169,16 +170,6 @@ private fun AvatarCard(vm: ChatViewModel) {
             scope.launch { status = vm.importAvatar(uri)?.let { "Xato: $it" } ?: "Avatar o'rnatildi. Bosh ekranni oching." }
         }
     }
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    val guard = remember { uz.mirjalol.app.avatar.AvatarCrashGuard(ctx) }
-    var guarded by remember { mutableStateOf(guard.hasCrash()) }
-    if (guarded) {
-        GlassCard(Modifier.fillMaxWidth()) {
-            Text("3D avatar o'chirilgan", style = MaterialTheme.typography.titleMedium, color = MColors.Text)
-            Text("Oldingi safar 3D avatar ilovani yopib yubordi, shuning uchun hozir 2D avatar ko'rsatilmoqda.", style = MaterialTheme.typography.bodyMedium, color = MColors.TextDim)
-            TextButton(onClick = { guard.reset(); guarded = false; status = "Bosh ekranni qayta oching" }) { Text("3D avatarni qayta sinash") }
-        }
-    }
     GlassCard(Modifier.fillMaxWidth()) {
         Text("3D avatar", style = MaterialTheme.typography.titleMedium, color = MColors.Text)
         Text(
@@ -203,5 +194,24 @@ private fun AvatarCard(vm: ChatViewModel) {
             "Xohlasangiz, o'zingizning .glb modelingizni (masalan, Avaturn'dan) tanlang. Fayl faqat shu telefonda saqlanadi.",
             style = MaterialTheme.typography.labelSmall, color = MColors.TextDim,
         )
+    }
+}
+
+@Composable
+private fun CrashCard() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var log by remember { mutableStateOf(uz.mirjalol.app.CrashLog.read(ctx)) }
+    val text = log ?: return
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    var copied by remember { mutableStateOf(false) }
+    GlassCard(Modifier.fillMaxWidth()) {
+        Text("Oxirgi yopilish sababi", style = MaterialTheme.typography.titleMedium, color = MColors.Text)
+        Text(text.lineSequence().take(6).joinToString("\n"), style = MaterialTheme.typography.labelSmall, color = MColors.TextDim)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { clipboard.setText(androidx.compose.ui.text.AnnotatedString(text)); copied = true }) {
+                Text(if (copied) "Nusxalandi" else "Nusxa olish")
+            }
+            TextButton(onClick = { uz.mirjalol.app.CrashLog.clear(ctx); log = null }) { Text("Tozalash") }
+        }
     }
 }
