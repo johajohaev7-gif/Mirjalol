@@ -3,6 +3,14 @@ setlocal enabledelayedexpansion
 REM Mirjalol 2.0 serverini Windows'da ishga tushirish (bepul mahalliy AI: Ollama).
 cd /d "%~dp0"
 
+REM Server o'z oynasida, QuickEdit o'chiq holda ishlaydi: oynani sichqoncha bilan bossangiz
+REM Windows "Select" rejimiga o'tib serverni to'xtatib qo'ymaydi (telefonda SocketTimeoutException).
+if /i not "%~1"=="run" (
+  reg add "HKCU\Console\Mirjalol server" /v QuickEdit /t REG_DWORD /d 0 /f >nul 2>nul
+  start "Mirjalol server" cmd /k ""%~f0" run"
+  exit /b
+)
+
 REM Python'ni topish: py launcher, keyin python (Microsoft Store "soxta" python emas), keyin standart o'rnatish joylari.
 set "PY="
 py -3 -c "import sys" >nul 2>nul && set "PY=py -3"
