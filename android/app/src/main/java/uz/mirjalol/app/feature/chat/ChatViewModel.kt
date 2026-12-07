@@ -84,6 +84,16 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         session.engine = buildEngine(_config.value)
     }
 
+    /** Serverdagi oynada ko'rsatilgan 6 xonali kod bilan ulanadi va tokenni shifrlab saqlaydi. */
+    suspend fun pair(url: String, code: String): String = try {
+        val base = ServerConfigStore.normalizeUrl(url)
+        val token = HttpAssistantApi(ServerConfig(base, "")).pair(code, android.os.Build.MODEL ?: "Telefon")
+        saveConfig(ServerConfig(base, token))
+        HttpAssistantApi(ServerConfig(base, token)).health()
+    } catch (e: ApiException) {
+        "Xato: ${e.message}"
+    }
+
     /** Sozlamalar ekranidagi "Tekshirish" tugmasi uchun. */
     suspend fun testConnection(c: ServerConfig): String = try {
         HttpAssistantApi(c.copy(baseUrl = ServerConfigStore.normalizeUrl(c.baseUrl))).health()

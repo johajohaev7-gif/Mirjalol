@@ -9,9 +9,9 @@ AI miyasi kompyuterning o'zida ishlaydi: [Ollama](https://ollama.com/download) +
 1. [Python 3.12+](https://www.python.org/downloads/) va [Ollama](https://ollama.com/download) o'rnating.
 2. `server` papkasidagi `start-windows.bat` faylini ikki marta bosing. U:
    - kutubxonalarni o'rnatadi, modelni yuklab oladi (`qwen3:4b`, ~2.5 GB);
-   - birinchi marta qurilma tokenini (`mj_...`) chiqaradi: uni nusxalab oling;
+   - har safar 6 xonali telefonni ulash kodini chiqaradi (10 daqiqa, 5 ta xato urinishdan keyin yonadi);
    - kompyuteringiz IP manzilini ko'rsatadi va serverni ishga tushiradi.
-3. Telefonda: Sozlamalar → AI server → manzil `http://<IP>:8000`, token → Saqlash → Tekshirish.
+3. Telefonda: Sozlamalar → AI server → manzil `http://<IP>:8000`, ulanish kodi → Ulash. (Qo'lda: `python -m app.cli create-device "Nom"` tokenini ham kiritish mumkin.)
    Telefon va kompyuter bitta Wi-Fi'da bo'lishi kerak. Windows Firewall so'rasa, "Private network"ga ruxsat bering.
 
 Model tanlash (kompyuter quvvatiga qarab, `set MIRJALOL_MODEL=...`):
@@ -35,6 +35,7 @@ Chatda yozing: `Eslab qol: qahvani shakarsiz ichaman`. Mirjalol buni saqlaydi va
 | Endpoint | Token | Vazifasi |
 | --- | --- | --- |
 | `GET /health` | yo'q | Server holati |
+| `POST /v1/pair` | yo'q | 6 xonali kod evaziga qurilma tokeni |
 | `GET /v1/me` | ha | Token tekshiruvi |
 | `POST /v1/chat` `{message, conversation_id?}` | ha | AI javobi, suhbat tarixi serverda saqlanadi |
 | `GET /v1/memory` | ha | O'rgatilgan faktlar |

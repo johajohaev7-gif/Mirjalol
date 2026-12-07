@@ -10,7 +10,7 @@ from app.brain.orchestrator import Brain
 from app.brain.providers import LLMProvider, ProviderError, build_provider
 from app.config import Settings, load_settings
 from app.db import Device, make_session_factory
-from app.security import find_device
+from app.security import find_device, redeem_pairing_code
 
 VERSION = "0.2.0"
 
@@ -18,6 +18,11 @@ VERSION = "0.2.0"
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=8000)
     conversation_id: int | None = None
+
+
+class PairRequest(BaseModel):
+    code: str = Field(pattern=r"^\s*\d{6}\s*$")
+    device_name: str = Field(default="Telefon", min_length=1, max_length=100)
 
 
 class ChatResponse(BaseModel):
@@ -53,6 +58,13 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
     @app.get("/health")
     def health() -> dict:
         return {"status": "ok", "version": VERSION, "provider": app.state.provider_name}
+
+    @app.post("/v1/pair")
+    def pair(body: PairRequest, db: Session = Depends(get_db)) -> dict:
+        token = redeem_pairing_code(db, body.code, body.device_name)
+        if token is None:
+            raise HTTPException(403, "Ulanish kodi noto'g'ri yoki muddati o'tgan. Serverdagi oynadan yangi kodni oling.")
+        return {"token": token, "device": body.device_name}
 
     @app.get("/v1/me")
     def me(device: Device = Depends(get_device)) -> dict:

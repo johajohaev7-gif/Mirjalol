@@ -6,7 +6,7 @@ Shaxsiy AI yordamchi: Android ilova + kompyuteringizda ishlaydigan server. AI mi
 
 1. **Telefon:** [APK'ni yuklab oling](https://github.com/johajohaev7-gif/Mirjalol/releases/download/latest/app-debug.apk) va o'rnating.
 2. **Kompyuter (Windows):** [Python](https://www.python.org/downloads/) va [Ollama](https://ollama.com/download) o'rnating. Shu sahifada yashil **Code → Download ZIP** tugmasini bosing, ZIP'ni oching va `server\start-windows.bat` faylini ikki marta bosing.
-3. Skript chiqargan `http://IP:8000` manzili va `mj_...` tokenni telefonda **Sozlamalar → AI server** bo'limiga kiriting, **Saqlash** va **Tekshirish**ni bosing.
+3. Skript chiqargan `http://IP:8000` manzilini va 6 xonali **ulanish kodini** telefonda **Sozlamalar → AI server** bo'limiga kiriting va **Ulash**ni bosing. Kod 10 daqiqa amal qiladi; yangi kod uchun skriptni qayta ishga tushiring.
 
 Batafsil: [server/README.md](server/README.md).
 

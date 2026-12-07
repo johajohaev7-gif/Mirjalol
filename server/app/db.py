@@ -61,3 +61,13 @@ class Fact(Base):
     device_id: Mapped[int] = mapped_column(ForeignKey("devices.id"), index=True)
     text: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class PairingCode(Base):
+    """Telefonni ulash uchun qisqa muddatli 6 xonali kod (faqat xeshi saqlanadi)."""
+    __tablename__ = "pairing_codes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code_hash: Mapped[str] = mapped_column(String(64), index=True)
+    expires_at: Mapped[datetime] = mapped_column()
+    attempts: Mapped[int] = mapped_column(default=0)
+    used: Mapped[bool] = mapped_column(default=False)

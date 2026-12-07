@@ -1,6 +1,7 @@
 """Boshqaruv buyruqlari.
 
     python -m app.cli create-device "Telefonim"   # yangi qurilma tokeni (bir marta ko'rsatiladi)
+    python -m app.cli pair                        # telefonni ulash uchun 6 xonali kod (10 daqiqa)
     python -m app.cli list-devices
     python -m app.cli revoke-device 3
 """
@@ -10,7 +11,7 @@ from sqlalchemy import select
 
 from app.config import load_settings
 from app.db import AuditLog, Device, make_session_factory
-from app.security import create_device
+from app.security import create_device, create_pairing_code
 
 
 def main(argv: list[str]) -> int:
@@ -24,6 +25,14 @@ def main(argv: list[str]) -> int:
             token = create_device(db, argv[1])
             print("Qurilma yaratildi. Tokenni ilovaga kiriting (u qayta ko'rsatilmaydi):")
             print(token)
+            return 0
+        if cmd == "pair":
+            code = create_pairing_code(db)
+            print("=" * 44)
+            print(f"  TELEFONNI ULASH KODI:  {code[:3]} {code[3:]}")
+            print("  Ilova > Sozlamalar > AI server > Ulanish kodi")
+            print("  Kod 10 daqiqa amal qiladi.")
+            print("=" * 44)
             return 0
         if cmd == "list-devices":
             for d in db.scalars(select(Device)):

@@ -32,10 +32,13 @@ set "VPY=.venv\Scripts\python.exe"
 if "%MIRJALOL_MODEL%"=="" set MIRJALOL_MODEL=qwen3:4b
 where ollama >nul 2>nul || (echo Ollama topilmadi: https://ollama.com/download dan o'rnating & pause & exit /b 1)
 ollama pull %MIRJALOL_MODEL%
-"%VPY%" -m app.cli list-devices | findstr /r "." >nul || "%VPY%" -m app.cli create-device "Telefonim"
 for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /c:"IPv4"') do (
   set ip=%%a
   echo Telefonda server manzili: http://!ip: =!:8000
 )
+echo.
+"%VPY%" -m app.cli pair
+echo Yangi kod kerak bo'lsa serverni qayta ishga tushiring.
+echo.
 "%VPY%" -m uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000
 pause

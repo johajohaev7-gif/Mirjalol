@@ -20,6 +20,12 @@ class HttpAssistantApi(private val config: ServerConfig) : AssistantApi {
         ApiReply(json.getLong("conversation_id"), json.getString("reply"), json.optString("model"))
     }
 
+    /** 6 xonali ulanish kodi bilan qurilma tokenini olish (token qo'lda yozilmaydi). */
+    suspend fun pair(code: String, deviceName: String): String = withContext(Dispatchers.IO) {
+        val body = JSONObject().put("code", code.filter { it.isDigit() }).put("device_name", deviceName)
+        request("POST", "/v1/pair", body.toString(), readTimeoutMs = 15_000).getString("token")
+    }
+
     /** Ulanishni tekshirish: server ishlayaptimi va token to'g'rimi. */
     suspend fun health(): String = withContext(Dispatchers.IO) {
         val h = request("GET", "/health", null, readTimeoutMs = 10_000)
@@ -37,7 +43,7 @@ class HttpAssistantApi(private val config: ServerConfig) : AssistantApi {
             conn.requestMethod = method
             conn.connectTimeout = 8_000
             conn.readTimeout = readTimeoutMs
-            conn.setRequestProperty("Authorization", "Bearer ${config.token}")
+            if (config.token.isNotBlank()) conn.setRequestProperty("Authorization", "Bearer ${config.token}")
             conn.setRequestProperty("Accept", "application/json")
             if (body != null) {
                 conn.doOutput = true

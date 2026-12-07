@@ -121,9 +121,23 @@ private fun ServerCard(vm: ChatViewModel) {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
         )
         Spacer(Modifier.height(8.dp))
+        var code by remember { mutableStateOf("") }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = code, onValueChange = { v -> code = v.filter { it.isDigit() }.take(6) }, singleLine = true,
+                modifier = Modifier.weight(1f), label = { Text("Ulanish kodi (6 raqam)") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            )
+            Button(enabled = !busy && code.length == 6 && url.isNotBlank(), onClick = {
+                busy = true
+                status = "Ulanmoqda…"
+                scope.launch { status = vm.pair(url, code); code = ""; busy = false }
+            }) { Text("Ulash") }
+        }
+        Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = token, onValueChange = { token = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-            label = { Text("Qurilma tokeni (mj_...)") }, visualTransformation = PasswordVisualTransformation(),
+            label = { Text("Yoki qurilma tokeni (mj_...)") }, visualTransformation = PasswordVisualTransformation(),
         )
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -137,7 +151,7 @@ private fun ServerCard(vm: ChatViewModel) {
         status?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MColors.TextDim) }
         Spacer(Modifier.height(4.dp))
         Text(
-            "Token serverda `python -m app.cli create-device` buyrug'i bilan yaratiladi va telefonda shifrlangan holda saqlanadi.",
+            "Ulanish kodi kompyuterdagi server oynasida chiqadi (10 daqiqa amal qiladi). Token telefonda shifrlangan holda saqlanadi.",
             style = MaterialTheme.typography.labelSmall, color = MColors.TextDim,
         )
     }
