@@ -1,5 +1,6 @@
 package uz.mirjalol.core
 
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,12 +36,18 @@ class ChatSession(
             "Xatolik yuz berdi: ${e.message ?: "noma'lum"}. Qayta urinib ko'ring." to null
         }
         val botMsg = ChatMessage(nextId++, ChatMessage.Author.ASSISTANT, reply, now())
+        // Ovoz (3-bosqich) qo'shilgunga qadar: javob ko'rsatilayotganda avatar qisqa "gapiradi".
         _state.update {
-            it.copy(messages = it.messages + botMsg, assistantState = AssistantState.IDLE, lastReplySource = source ?: it.lastReplySource)
+            it.copy(messages = it.messages + botMsg, assistantState = AssistantState.SPEAKING, lastReplySource = source ?: it.lastReplySource)
         }
+        delay(speakingMillis(reply))
+        _state.update { if (it.assistantState == AssistantState.SPEAKING) it.copy(assistantState = AssistantState.IDLE) else it }
     }
 
     fun clear() {
         _state.value = ChatUiState()
     }
 }
+
+/** Matn uzunligiga qarab avatarning "gapirish" vaqti: 0.8–6 soniya. */
+fun speakingMillis(text: String): Long = (text.length * 45L).coerceIn(800L, 6000L)

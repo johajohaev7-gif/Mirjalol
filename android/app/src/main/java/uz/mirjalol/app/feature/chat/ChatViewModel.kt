@@ -31,6 +31,35 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         offline = OfflineCommandEngine(),
     )
 
+    private val avatarFile = java.io.File(app.filesDir, "avatar/avatar.glb")
+    private val _avatar = MutableStateFlow(avatarFile.takeIf { it.exists() })
+    /** Foydalanuvchi tanlagan 3D model (GLB). Telefon ichida saqlanadi, serverga yuborilmaydi. */
+    val avatar: StateFlow<java.io.File?> = _avatar.asStateFlow()
+
+    /** @return xato matni yoki null. */
+    suspend fun importAvatar(uri: android.net.Uri): String? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching {
+        val resolver = getApplication<Application>().contentResolver
+        val tmp = java.io.File(avatarFile.parentFile, "import.tmp").apply { parentFile?.mkdirs() }
+        resolver.openInputStream(uri).use { input ->
+            requireNotNull(input) { "Fayl ochilmadi" }
+            tmp.outputStream().use { input.copyTo(it) }
+        }
+        val magic = tmp.inputStream().use { ins -> ByteArray(4).also { ins.read(it) }.toString(Charsets.US_ASCII) }
+        if (magic != "glTF") {
+            tmp.delete()
+            error("Bu .glb fayl emas")
+        }
+        avatarFile.delete()
+        tmp.renameTo(avatarFile)
+        _avatar.value = null
+        _avatar.value = avatarFile
+    }.exceptionOrNull()?.message }
+
+    fun removeAvatar() {
+        avatarFile.delete()
+        _avatar.value = null
+    }
+
     fun send(text: String) {
         viewModelScope.launch { session.send(text) }
     }

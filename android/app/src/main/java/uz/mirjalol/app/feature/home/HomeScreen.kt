@@ -45,7 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import uz.mirjalol.app.feature.chat.ChatViewModel
 import uz.mirjalol.app.navigation.Routes
-import uz.mirjalol.app.ui.components.AvatarOrb
+import uz.mirjalol.app.avatar.AvatarView
 import uz.mirjalol.app.ui.components.GlassCard
 import uz.mirjalol.app.ui.theme.MColors
 import uz.mirjalol.core.ChatMessage
@@ -63,7 +63,8 @@ fun HomeScreen(chatVm: ChatViewModel, onNavigate: (String) -> Unit) {
     ) {
         Text("MIRJALOL 2.0", style = MaterialTheme.typography.labelSmall, color = MColors.VioletSoft)
         Spacer(Modifier.height(8.dp))
-        AvatarOrb(state.assistantState)
+        val avatarFile by chatVm.avatar.collectAsStateWithLifecycle()
+        AvatarView(state.assistantState, avatarFile, size = 260.dp)
         Text(
             lastReply ?: "Salom! Men shaxsiy yordamchingizman. Nima qilamiz?",
             style = MaterialTheme.typography.bodyLarge, color = MColors.Text, textAlign = TextAlign.Center,

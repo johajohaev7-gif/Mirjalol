@@ -25,6 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
@@ -83,6 +85,8 @@ fun SettingsScreen(vm: ChatViewModel) {
 
         ServerCard(vm)
 
+        AvatarCard(vm)
+
         GlassCard(Modifier.fillMaxWidth()) {
             Text("Xavfsizlik", style = MaterialTheme.typography.titleMedium, color = MColors.Text)
             Text("Moliyaviy amallar, xaridlar, real savdo va fayl o'chirish har doim alohida tasdiq talab qiladi.", style = MaterialTheme.typography.bodyMedium, color = MColors.TextDim)
@@ -132,6 +136,36 @@ private fun ServerCard(vm: ChatViewModel) {
         Spacer(Modifier.height(4.dp))
         Text(
             "Token serverda `python -m app.cli create-device` buyrug'i bilan yaratiladi va telefonda shifrlangan holda saqlanadi.",
+            style = MaterialTheme.typography.labelSmall, color = MColors.TextDim,
+        )
+    }
+}
+
+@Composable
+private fun AvatarCard(vm: ChatViewModel) {
+    val file by vm.avatar.collectAsStateWithLifecycle()
+    var status by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            status = "Yuklanmoqda…"
+            scope.launch { status = vm.importAvatar(uri)?.let { "Xato: $it" } ?: "Avatar o'rnatildi. Bosh ekranni oching." }
+        }
+    }
+    GlassCard(Modifier.fillMaxWidth()) {
+        Text("3D avatar", style = MaterialTheme.typography.titleMedium, color = MColors.Text)
+        Text(
+            if (file != null) "O'rnatilgan (${file!!.length() / 1024 / 1024} MB)" else "Tanlanmagan · 2D avatar ko'rsatiladi",
+            style = MaterialTheme.typography.bodyMedium, color = if (file != null) MColors.Good else MColors.TextDim,
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { picker.launch(arrayOf("*/*")) }) { Text(".glb faylni tanlash") }
+            if (file != null) TextButton(onClick = { vm.removeAvatar(); status = "O'chirildi" }) { Text("O'chirish") }
+        }
+        status?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MColors.TextDim) }
+        Text(
+            "Avaturn'da yaratilgan .glb faylni telefonga yuklab, shu yerda tanlang. Fayl faqat shu telefonda saqlanadi.",
             style = MaterialTheme.typography.labelSmall, color = MColors.TextDim,
         )
     }

@@ -12,8 +12,8 @@ android {
         applicationId = "uz.mirjalol.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0-stage2"
+        versionCode = 3
+        versionName = "0.3.0-avatar-preview"
         // Server manzili va qurilma tokeni ilovaning Sozlamalar ekranida kiritiladi.
         // AI (Claude) API kaliti faqat serverda turadi va ilovaga hech qachon tushmaydi.
     }
@@ -32,6 +32,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    androidResources { noCompress += "glb" }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -53,6 +54,10 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
+    // 3D avatar: Google Filament (glTF/GLB, morph target orqali lab harakati)
+    implementation(libs.filament.android)
+    implementation(libs.filament.gltfio)
+    implementation(libs.filament.utils)
     debugImplementation(libs.androidx.ui.tooling)
 
     testImplementation(libs.junit)

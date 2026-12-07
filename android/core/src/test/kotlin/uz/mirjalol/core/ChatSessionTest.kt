@@ -1,5 +1,6 @@
 package uz.mirjalol.core
 
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -22,6 +23,20 @@ class ChatSessionTest {
         assertEquals(ChatMessage.Author.ASSISTANT, m[1].author)
         assertEquals("javob", m[1].text)
         assertEquals(AssistantState.IDLE, s.state.value.assistantState)
+    }
+
+    @Test fun avatarSpeaksThenReturnsToIdle() = runTest {
+        val s = ChatSession(FakeEngine("javob"), now = { 0L })
+        val job = launch { s.send("salom") }
+        testScheduler.runCurrent()
+        assertEquals(AssistantState.SPEAKING, s.state.value.assistantState)
+        job.join()
+        assertEquals(AssistantState.IDLE, s.state.value.assistantState)
+    }
+
+    @Test fun speakingTimeIsBounded() {
+        assertEquals(800L, speakingMillis("ha"))
+        assertEquals(6000L, speakingMillis("x".repeat(1000)))
     }
 
     @Test fun blankMessageIgnored() = runTest {
