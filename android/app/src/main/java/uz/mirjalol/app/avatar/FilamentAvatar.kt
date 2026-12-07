@@ -25,7 +25,13 @@ import kotlin.math.sin
 sealed interface AvatarSource {
     fun read(ctx: android.content.Context): ByteArray
 
-    data object Bundled : AvatarSource {
+    /** Avaturn'da yaratilgan, foydalanuvchiga o'xshash realistik avatar (standart). */
+    data object Personal : AvatarSource {
+        override fun read(ctx: android.content.Context) = ctx.assets.open("avatar/personal.glb").use { it.readBytes() }
+    }
+
+    /** Koddan yasalgan futuristik avatar (assets/avatar/build_avatar.py). Lab harakati bor. */
+    data object Futuristic : AvatarSource {
         override fun read(ctx: android.content.Context) = ctx.assets.open("avatar/mirjalol.glb").use { it.readBytes() }
     }
 
@@ -100,8 +106,45 @@ private class AvatarController(
         }
         val buffer = ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder()).put(bytes).also { it.rewind() }
         viewer.loadModelGlb(buffer)
+        viewer.autoPlayAnimations = false
         frameModel()
         collectMorphTargets()
+        headEntity = viewer.asset?.getEntitiesByName("Head")?.firstOrNull() ?: 0
+    }
+
+    private var headEntity = 0
+    private val headLocal = FloatArray(16)
+
+    /**
+     * Modeldagi animatsiya (masalan, Avaturn'ning "Idle") doimiy o'ynaydi. Lab harakati uchun
+     * blendshape bo'lmasa, gapirish paytida bosh biroz qimirlaydi.
+     */
+    private fun applySkeleton(t: Float, s: AssistantState) {
+        val animator = viewer.animator ?: return
+        if (animator.animationCount > 0) {
+            val dur = animator.getAnimationDuration(0).coerceAtLeast(0.01f)
+            animator.applyAnimation(0, t % dur)
+        }
+        if (headEntity != 0 && (s == AssistantState.SPEAKING || s == AssistantState.LISTENING)) {
+            val tm = engine.transformManager
+            val inst = tm.getInstance(headEntity)
+            tm.getTransform(inst, headLocal)
+            val a = if (s == AssistantState.SPEAKING) 0.045f * sin(t * 5.5f) * sin(t * 1.7f) else 0.06f
+            tm.setTransform(inst, rotateX(headLocal, a))
+        }
+        animator.updateBoneMatrices()
+    }
+
+    private fun rotateX(m: FloatArray, a: Float): FloatArray {
+        val c = kotlin.math.cos(a); val sn = sin(a)
+        val out = m.copyOf()
+        // m * Rx(a): faqat 2- va 3-ustunlar o'zgaradi (column-major).
+        for (r in 0 until 4) {
+            val y = m[4 + r]; val z = m[8 + r]
+            out[4 + r] = y * c + z * sn
+            out[8 + r] = -y * sn + z * c
+        }
+        return out
     }
 
     /**
@@ -111,17 +154,19 @@ private class AvatarController(
     private fun frameModel() {
         val asset = viewer.asset ?: return
         val box = asset.boundingBox
-        val h = box.halfExtentY * 2f
+        val c = box.center
+        val he = box.halfExtent
+        val h = he[1] * 2f
         if (h <= 0f) return
         val fullBody = h > 1.0f
-        val shownHeight = if (fullBody) h * 0.30f else h
-        val focusY = if (fullBody) box.centerY + box.halfExtentY - h * 0.15f else box.centerY
+        val shownHeight = if (fullBody) h * 0.32f else h
+        val focusY = if (fullBody) c[1] + he[1] - h * 0.165f else c[1]
         val s = VIEW_HEIGHT / shownHeight
         val m = floatArrayOf(
             s, 0f, 0f, 0f,
             0f, s, 0f, 0f,
             0f, 0f, s, 0f,
-            -s * box.centerX, -s * focusY, -s * box.centerZ, 1f,
+            -s * c[0], -s * focusY, -s * c[2], 1f,
         )
         val tm = engine.transformManager
         tm.setTransform(tm.getInstance(asset.root), m)
@@ -156,7 +201,9 @@ private class AvatarController(
         if (!running) return
         if (startNanos == 0L) startNanos = frameTimeNanos
         val t = (frameTimeNanos - startNanos) / 1e9f
-        applyExpression(t, state())
+        val st = state()
+        applySkeleton(t, st)
+        applyExpression(t, st)
         viewer.render(frameTimeNanos)
         choreographer.postFrameCallback(this)
     }

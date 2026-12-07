@@ -36,6 +36,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import uz.mirjalol.app.BuildConfig
+import uz.mirjalol.app.avatar.AVATAR_FUTURISTIC
+import uz.mirjalol.app.avatar.AVATAR_PERSONAL
 import uz.mirjalol.app.data.ServerConfig
 import uz.mirjalol.app.feature.chat.ChatViewModel
 import uz.mirjalol.app.ui.components.GlassCard
@@ -144,6 +146,7 @@ private fun ServerCard(vm: ChatViewModel) {
 @Composable
 private fun AvatarCard(vm: ChatViewModel) {
     val file by vm.avatar.collectAsStateWithLifecycle()
+    val style by vm.avatarStyle.collectAsStateWithLifecycle()
     var status by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -155,13 +158,21 @@ private fun AvatarCard(vm: ChatViewModel) {
     GlassCard(Modifier.fillMaxWidth()) {
         Text("3D avatar", style = MaterialTheme.typography.titleMedium, color = MColors.Text)
         Text(
-            if (file != null) "Sizning modelingiz (${file!!.length() / 1024 / 1024} MB)" else "Standart Mirjalol avatari",
+            when {
+                file != null -> "Telefondan tanlangan model (${file!!.length() / 1024 / 1024} MB)"
+                style == AVATAR_FUTURISTIC -> "Futuristik avatar (lab harakati bilan)"
+                else -> "Shaxsiy realistik avatar"
+            },
             style = MaterialTheme.typography.bodyMedium, color = if (file != null) MColors.Good else MColors.TextDim,
         )
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { vm.setAvatarStyle(AVATAR_PERSONAL) }, enabled = style != AVATAR_PERSONAL) { Text("Shaxsiy") }
+            TextButton(onClick = { vm.setAvatarStyle(AVATAR_FUTURISTIC) }, enabled = style != AVATAR_FUTURISTIC) { Text("Futuristik") }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { picker.launch(arrayOf("*/*")) }) { Text(".glb faylni tanlash") }
-            if (file != null) TextButton(onClick = { vm.removeAvatar(); status = "Standart avatarga qaytildi" }) { Text("Standartga qaytarish") }
+            if (file != null) TextButton(onClick = { vm.removeAvatar(); status = "Tanlangan fayl olib tashlandi" }) { Text("Faylni olib tashlash") }
         }
         status?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MColors.TextDim) }
         Text(

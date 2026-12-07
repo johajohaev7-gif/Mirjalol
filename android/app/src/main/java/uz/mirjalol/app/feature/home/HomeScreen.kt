@@ -64,7 +64,8 @@ fun HomeScreen(chatVm: ChatViewModel, onNavigate: (String) -> Unit) {
         Text("MIRJALOL 2.0", style = MaterialTheme.typography.labelSmall, color = MColors.VioletSoft)
         Spacer(Modifier.height(8.dp))
         val avatarFile by chatVm.avatar.collectAsStateWithLifecycle()
-        AvatarView(state.assistantState, avatarFile, size = 260.dp)
+        val avatarStyle by chatVm.avatarStyle.collectAsStateWithLifecycle()
+        AvatarView(state.assistantState, avatarFile, avatarStyle, size = 300.dp)
         Text(
             lastReply ?: "Salom! Men shaxsiy yordamchingizman. Nima qilamiz?",
             style = MaterialTheme.typography.bodyLarge, color = MColors.Text, textAlign = TextAlign.Center,

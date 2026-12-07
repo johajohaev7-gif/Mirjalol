@@ -14,12 +14,16 @@ import uz.mirjalol.core.AssistantState
 import java.io.File
 
 /**
- * 3D avatar: foydalanuvchi .glb tanlagan bo'lsa o'shani, aks holda ilovadagi standart Mirjalol
- * modelini ko'rsatadi. 3D yuklanmasa (eski telefon, buzilgan fayl), 2D avatarga qaytadi.
+ * 3D avatar: telefondan .glb tanlangan bo'lsa o'shani, aks holda ilovadagi shaxsiy (Avaturn)
+ * yoki futuristik modelni ko'rsatadi. 3D yuklanmasa (eski telefon, buzilgan fayl), 2D avatarga qaytadi.
  */
 @Composable
-fun AvatarView(state: AssistantState, file: File?, modifier: Modifier = Modifier, size: Dp = 220.dp) {
-    val source = if (file != null) AvatarSource.UserFile(file) else AvatarSource.Bundled
+fun AvatarView(state: AssistantState, file: File?, style: String, modifier: Modifier = Modifier, size: Dp = 220.dp) {
+    val source = when {
+        file != null -> AvatarSource.UserFile(file)
+        style == AVATAR_FUTURISTIC -> AvatarSource.Futuristic
+        else -> AvatarSource.Personal
+    }
     var failed by remember(source) { mutableStateOf(false) }
     if (failed) {
         AvatarOrb(state, modifier, size)
@@ -27,3 +31,6 @@ fun AvatarView(state: AssistantState, file: File?, modifier: Modifier = Modifier
         FilamentAvatar(source, state, onError = { failed = true }, modifier = modifier.size(size))
     }
 }
+
+const val AVATAR_PERSONAL = "personal"
+const val AVATAR_FUTURISTIC = "futuristic"

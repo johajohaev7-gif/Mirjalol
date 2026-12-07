@@ -55,6 +55,15 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         _avatar.value = avatarFile
     }.exceptionOrNull()?.message }
 
+    private val avatarPrefs = app.getSharedPreferences("mirjalol_avatar", android.content.Context.MODE_PRIVATE)
+    private val _avatarStyle = MutableStateFlow(avatarPrefs.getString("style", uz.mirjalol.app.avatar.AVATAR_PERSONAL)!!)
+    val avatarStyle: StateFlow<String> = _avatarStyle.asStateFlow()
+
+    fun setAvatarStyle(style: String) {
+        avatarPrefs.edit().putString("style", style).apply()
+        _avatarStyle.value = style
+    }
+
     fun removeAvatar() {
         avatarFile.delete()
         _avatar.value = null
