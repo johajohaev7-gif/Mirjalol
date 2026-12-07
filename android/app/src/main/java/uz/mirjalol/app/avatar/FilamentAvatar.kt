@@ -85,7 +85,7 @@ private class AvatarController(
         viewer.scene.skybox = null
         viewer.renderer.clearOptions = viewer.renderer.clearOptions.apply {
             clear = true
-            clearColor = floatArrayOf(0f, 0f, 0f, 0f)
+            clearColor = doubleArrayOf(0.0, 0.0, 0.0, 0.0)
         }
         val bytes = file.readBytes()
         val buffer = ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder()).put(bytes).also { it.rewind() }
