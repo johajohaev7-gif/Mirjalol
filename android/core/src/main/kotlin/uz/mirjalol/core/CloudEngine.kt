@@ -61,7 +61,7 @@ class FallbackAssistantEngine(
         } catch (e: ApiException) {
             if (e.isConnectivity) {
                 val local = offline.answer(userText)
-                AssistantReply("Serverga ulanib bo'lmadi, offline javob: $local", ReplySource.OFFLINE_RULES)
+                AssistantReply("Serverga ulanib bo'lmadi (${e.message}). Offline javob: $local", ReplySource.OFFLINE_RULES)
             } else {
                 AssistantReply("Server xatosi: ${e.message}", ReplySource.CLOUD_AI)
             }

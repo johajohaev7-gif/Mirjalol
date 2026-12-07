@@ -52,7 +52,7 @@ class HttpAssistantApi(private val config: ServerConfig) : AssistantApi {
                 }
                 throw ApiException("Server javobi uzilib qoldi")
             } catch (e: IOException) {
-                throw ApiException("Serverga ulanib bo'lmadi (${e.javaClass.simpleName})")
+                throw ApiException(networkReason(e))
             } finally {
                 conn.disconnect()
             }
@@ -112,9 +112,16 @@ class HttpAssistantApi(private val config: ServerConfig) : AssistantApi {
             }
             return JSONObject(text)
         } catch (e: IOException) {
-            throw ApiException("Serverga ulanib bo'lmadi (${e.javaClass.simpleName})")
+            throw ApiException(networkReason(e))
         } finally {
             conn.disconnect()
         }
     }
+}
+
+private fun networkReason(e: IOException): String = when (e) {
+    is java.net.SocketTimeoutException -> "server vaqtida javob bermadi; kompyuterdagi server oynasini tekshiring"
+    is java.net.ConnectException -> "kompyuterdagi server o'chiq yoki telefon boshqa Wi-Fi'da"
+    is java.net.UnknownHostException, is java.net.NoRouteToHostException -> "server manzili topilmadi; IP manzilni tekshiring"
+    else -> e.javaClass.simpleName
 }
