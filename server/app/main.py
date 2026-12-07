@@ -9,7 +9,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.brain import memory
+from app.brain import memory, uzbek
 from app.brain.orchestrator import Brain
 from app.brain.providers import LLMProvider, ProviderError, build_provider
 from app.config import Settings, load_settings
@@ -54,6 +54,7 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
     app.state.brain = Brain(
         provider or build_provider(settings.llm_provider, settings.model, settings.effort, settings.ollama_url),
         settings.history_limit,
+        uzbek.load() if provider is None else None,  # testlarda toza tarix
     )
     app.state.provider_name = "custom" if provider else settings.llm_provider
 

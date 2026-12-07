@@ -64,7 +64,7 @@ def test_ollama_request_and_think_stripping():
     assert "".join(deltas).strip() == "Salom!"
     assert seen["stream"] is True
     assert seen["think"] is False
-    assert seen["options"]["num_ctx"] == 2048 and seen["options"]["num_predict"] == 400
+    assert seen["options"]["num_ctx"] == 4096 and seen["options"]["num_predict"] == 400
     assert seen["messages"][0] == {"role": "system", "content": "sys"}
 
 

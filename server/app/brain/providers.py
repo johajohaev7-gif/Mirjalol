@@ -105,7 +105,7 @@ class OllamaProvider:
     """
 
     def __init__(self, model: str, base_url: str = "http://localhost:11434", transport: httpx.AsyncBaseTransport | None = None,
-                 num_ctx: int = 2048, max_tokens: int = 400, keep_alive: str = "4h"):
+                 num_ctx: int = 4096, max_tokens: int = 400, keep_alive: str = "4h"):
         self.model = model
         self.base_url = base_url.rstrip("/")
         self.transport = transport

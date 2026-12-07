@@ -62,6 +62,12 @@ private val AvatarSource.key: String
  */
 class AvatarCrashGuard(ctx: android.content.Context) {
     private val prefs = ctx.getSharedPreferences("mirjalol_avatar_guard", android.content.Context.MODE_PRIVATE)
+
+    init {
+        // Yangi versiya o'rnatilganda (ehtimol xato tuzatilgan) 3D avatar yana sinab ko'riladi.
+        val v = uz.mirjalol.app.BuildConfig.VERSION_CODE
+        if (prefs.getInt("version", -1) != v) prefs.edit().clear().putInt("version", v).commit()
+    }
     fun crashedLastTime(key: String) = prefs.getString("crashed", null) == key ||
         (prefs.getString("loading", null) == key).also { if (it) prefs.edit().putString("crashed", key).remove("loading").commit() }
     fun begin(key: String) { prefs.edit().putString("loading", key).commit() }
