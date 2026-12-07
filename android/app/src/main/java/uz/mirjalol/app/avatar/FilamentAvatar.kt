@@ -9,6 +9,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import com.google.android.filament.Engine
+import com.google.android.filament.EntityManager
+import com.google.android.filament.IndirectLight
+import com.google.android.filament.LightManager
 import com.google.android.filament.View
 import com.google.android.filament.android.UiHelper
 import com.google.android.filament.utils.Manipulator
@@ -97,8 +100,9 @@ private class AvatarController(
     private var startNanos = 0L
     private var running = false
     private var headEntity = 0
-    private val headLocal = FloatArray(16)
-    private var headBase: FloatArray? = null
+    private var spine2Entity = 0
+    /** Tana va bosh suyaklarining asl (kameraga to'g'ri qaragan) lokal transformlari. */
+    private val uprightRest = LinkedHashMap<Int, FloatArray>()
 
     init {
         viewer.view.blendMode = View.BlendMode.TRANSLUCENT
@@ -110,14 +114,19 @@ private class AvatarController(
         val buffer = ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder()).put(bytes).also { it.rewind() }
         viewer.loadModelGlb(buffer)
         viewer.autoPlayAnimations = false
+        viewer.cameraFocalLength = FOCAL_LENGTH_MM
+        setupLighting()
+        captureUprightPose()
+        applySkeleton(0f, AssistantState.IDLE)
         frameModel()
         collectMorphTargets()
-        headEntity = viewer.asset?.getEntitiesByName("Head")?.firstOrNull() ?: 0
     }
 
     /**
-     * Modeldagi animatsiya (masalan, Avaturn'ning "Idle") doimiy o'ynaydi. Lab harakati uchun
-     * blendshape bo'lmasa, gapirish paytida bosh biroz qimirlaydi.
+     * Modeldagi animatsiya (masalan, Avaturn'ning "Idle") qo'llar va tanaga jon beradi, lekin u
+     * gavdani ~30° yon tomonga buradi. Shuning uchun tana va bosh suyaklari asl (to'g'ri)
+     * holatiga qaytariladi va avatar doim kameraga to'g'ri qaraydi. Ustidan yengil, o'zimizning
+     * harakat: nafas olish, gapirganda bosh qimirlashi, tinglaganda biroz egilish.
      */
     private fun applySkeleton(t: Float, s: AssistantState) {
         val animator = viewer.animator ?: return
@@ -125,15 +134,36 @@ private class AvatarController(
             val dur = animator.getAnimationDuration(0).coerceAtLeast(0.01f)
             animator.applyAnimation(0, t % dur)
         }
-        if (headEntity != 0 && (s == AssistantState.SPEAKING || s == AssistantState.LISTENING)) {
-            val tm = engine.transformManager
-            val inst = tm.getInstance(headEntity)
-            if (animator.animationCount > 0) tm.getTransform(inst, headLocal)
-            else (headBase ?: FloatArray(16).also { tm.getTransform(inst, it); headBase = it }).copyInto(headLocal)
-            val a = if (s == AssistantState.SPEAKING) 0.045f * sin(t * 5.5f) * sin(t * 1.7f) else 0.06f
-            tm.setTransform(inst, rotateX(headLocal, a))
+        val tm = engine.transformManager
+        for ((entity, rest) in uprightRest) tm.setTransform(tm.getInstance(entity), rest)
+
+        spine2Entity.takeIf { it != 0 }?.let { e ->
+            val rest = uprightRest[e] ?: return@let
+            tm.setTransform(tm.getInstance(e), rotateX(rest, 0.012f * sin(t * 1.6f)))
+        }
+        if (headEntity != 0) {
+            val rest = uprightRest[headEntity] ?: return
+            val pitch = when (s) {
+                AssistantState.SPEAKING -> 0.045f * sin(t * 5.5f) * sin(t * 1.7f)
+                AssistantState.LISTENING -> 0.06f
+                else -> 0.01f * sin(t * 0.9f)
+            }
+            val yaw = 0.025f * sin(t * 0.45f)
+            tm.setTransform(tm.getInstance(headEntity), rotateY(rotateX(rest, pitch), yaw))
         }
         animator.updateBoneMatrices()
+    }
+
+    private fun rotateY(m: FloatArray, a: Float): FloatArray {
+        val c = kotlin.math.cos(a); val sn = sin(a)
+        val out = m.copyOf()
+        // m * Ry(a): 1- va 3-ustunlar o'zgaradi (column-major).
+        for (r in 0 until 4) {
+            val x = m[r]; val z = m[8 + r]
+            out[r] = x * c - z * sn
+            out[8 + r] = x * sn + z * c
+        }
+        return out
     }
 
     private fun rotateX(m: FloatArray, a: Float): FloatArray {
@@ -149,6 +179,50 @@ private class AvatarController(
     }
 
     /**
+     * ModelViewer'ning yagona yorug'ligi tepadan pastga tushadi va yuz qorong'i qoladi.
+     * Uch nuqtali yorug'lik: old-yuqoridan asosiy, chapdan yumshoq to'ldiruvchi, va
+     * hamma tomondan teng atrof yorug'ligi (IBL sferik garmonika, faylsiz).
+     */
+    private fun setupLighting() {
+        val lm = engine.lightManager
+        lm.getInstance(viewer.light).takeIf { it != 0 }?.let { key ->
+            lm.setDirection(key, -0.35f, -0.45f, -1f)
+            lm.setIntensity(key, 90_000f)
+        }
+        fillLight = EntityManager.get().create()
+        LightManager.Builder(LightManager.Type.DIRECTIONAL)
+            .color(0.85f, 0.88f, 1f)
+            .intensity(35_000f)
+            .direction(0.7f, -0.15f, -0.8f)
+            .castShadows(false)
+            .build(engine, fillLight)
+        viewer.scene.addEntity(fillLight)
+        ambient = IndirectLight.Builder()
+            .irradiance(1, floatArrayOf(0.75f, 0.78f, 0.95f))
+            .intensity(28_000f)
+            .build(engine)
+        viewer.scene.indirectLight = ambient
+    }
+
+    private var fillLight = 0
+    private var ambient: IndirectLight? = null
+
+    private fun captureUprightPose() {
+        val asset = viewer.asset ?: return
+        val tm = engine.transformManager
+        fun find(name: String) = asset.getEntitiesByName(name).firstOrNull() ?: 0
+        for (name in listOf("Hips", "Spine", "Spine1", "Spine2", "Neck", "Head")) {
+            val e = find(name)
+            if (e == 0) continue
+            val m = FloatArray(16)
+            tm.getTransform(tm.getInstance(e), m)
+            uprightRest[e] = m
+        }
+        headEntity = find("Head")
+        spine2Entity = find("Spine2")
+    }
+
+    /**
      * Bust (bosh + yelka, < 1 m) bo'lsa butunlay ko'rsatadi; to'liq tanali odam modeli
      * (masalan, Avaturn) bo'lsa faqat bosh va yelkalarni kadrga oladi.
      */
@@ -159,15 +233,27 @@ private class AvatarController(
         val he = box.halfExtent
         val h = he[1] * 2f
         if (h <= 0f) return
-        val fullBody = h > 1.0f
-        val shownHeight = if (fullBody) h * 0.32f else h
-        val focusY = if (fullBody) c[1] + he[1] - h * 0.165f else c[1]
+        val tm = engine.transformManager
+        var cx = c[0]; var cy = c[1]; var cz = c[2]
+        var shownHeight = h
+        if (h > 1.0f) {
+            // To'liq tanali odam: bosh va yelkalar. Bosh bo'g'imi (ensa) aniq nuqta beradi.
+            val headWorld = FloatArray(16)
+            if (headEntity != 0) {
+                tm.getWorldTransform(tm.getInstance(headEntity), headWorld)
+                cx = headWorld[12]; cy = headWorld[13] - 0.05f; cz = headWorld[14]
+                shownHeight = 0.66f
+            } else {
+                cy = c[1] + he[1] - h * 0.14f
+                shownHeight = h * 0.3f
+            }
+        }
         val s = VIEW_HEIGHT / shownHeight
         val m = floatArrayOf(
             s, 0f, 0f, 0f,
             0f, s, 0f, 0f,
             0f, 0f, s, 0f,
-            -s * c[0], -s * focusY, -s * c[2], 1f,
+            -s * cx, -s * cy, -s * cz, 1f,
         )
         val tm = engine.transformManager
         tm.setTransform(tm.getInstance(asset.root), m)
@@ -194,6 +280,13 @@ private class AvatarController(
         running = false
         choreographer.removeFrameCallback(this)
         viewer.destroyModel()
+        viewer.scene.indirectLight = null
+        ambient?.let { engine.destroyIndirectLight(it) }
+        if (fillLight != 0) {
+            viewer.scene.removeEntity(fillLight)
+            engine.destroyEntity(fillLight)
+            EntityManager.get().destroy(fillLight)
+        }
         viewer.destroy()
         engine.destroy()
     }
@@ -246,7 +339,10 @@ private class AvatarController(
 
     companion object {
         private const val CAMERA_DISTANCE = 2.2f
-        private const val VIEW_HEIGHT = 1.55f
+        // 50 mm obyektiv (35 mm kadr, 24 mm balandlik): vertikal ko'rish burchagi ~27°,
+        // shuning uchun yuz "pastdan" ko'ringandek buzilmaydi. VIEW_HEIGHT = 2·d·tan(fov/2)·0.95.
+        private const val FOCAL_LENGTH_MM = 50f
+        private const val VIEW_HEIGHT = 2f * CAMERA_DISTANCE * (12f / FOCAL_LENGTH_MM) * 0.95f
 
         init {
             Utils.init()
