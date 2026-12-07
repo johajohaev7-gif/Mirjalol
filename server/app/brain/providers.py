@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 import anthropic
+import httpx
 
 
 @dataclass(frozen=True)
@@ -81,9 +82,43 @@ class AnthropicProvider:
         return LLMResult(text=text or "(bo'sh javob)", model=message.model)
 
 
-def build_provider(name: str, model: str, effort: str) -> LLMProvider:
+class OllamaProvider:
+    """Kompyuterning o'zida ishlaydigan bepul model (https://ollama.com). Internet va kalit talab qilmaydi."""
+
+    def __init__(self, model: str, base_url: str = "http://localhost:11434", transport: httpx.AsyncBaseTransport | None = None):
+        self.model = model
+        self.base_url = base_url.rstrip("/")
+        self.transport = transport
+
+    async def complete(self, system: str, history: list[ChatTurn]) -> LLMResult:
+        payload = {
+            "model": self.model,
+            "stream": False,
+            "messages": [{"role": "system", "content": system}] + [{"role": t.role, "content": t.content} for t in history],
+        }
+        try:
+            async with httpx.AsyncClient(base_url=self.base_url, timeout=300, transport=self.transport) as client:
+                r = await client.post("/api/chat", json=payload)
+        except httpx.ConnectError as e:
+            raise ProviderError("Ollama ishlamayapti. Kompyuterda Ollama dasturini ishga tushiring.", 503) from e
+        except httpx.TimeoutException as e:
+            raise ProviderError("Mahalliy model juda uzoq javob berdi. Kichikroq model tanlang.", 504) from e
+        if r.status_code == 404:
+            raise ProviderError(f"Model topilmadi. Kompyuterda bajaring: ollama pull {self.model}", 503)
+        if r.status_code != 200:
+            raise ProviderError(f"Ollama xato qaytardi ({r.status_code}).", 502)
+        text = (r.json().get("message") or {}).get("content", "").strip()
+        # Ba'zi modellar fikrlash qismini <think>...</think> ichida qaytaradi: foydalanuvchiga faqat javob.
+        if "</think>" in text:
+            text = text.split("</think>", 1)[1].strip()
+        return LLMResult(text=text or "(bo'sh javob)", model=f"ollama/{self.model}")
+
+
+def build_provider(name: str, model: str, effort: str, ollama_url: str = "http://localhost:11434") -> LLMProvider:
     if name == "echo":
         return EchoProvider()
+    if name == "ollama":
+        return OllamaProvider(model=model, base_url=ollama_url)
     if name == "anthropic":
         return AnthropicProvider(model=model, effort=effort)
     raise ValueError(f"Noma'lum provayder: {name}")

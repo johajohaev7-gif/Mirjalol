@@ -2,28 +2,33 @@
 
 FastAPI server: qurilma tokeni bilan kirish, AI miyasi (Claude), suhbat xotirasi, audit jurnali.
 
-## Kompyuterda ishga tushirish (Windows)
+## Kompyuterda ishga tushirish (Windows, bepul)
 
-```powershell
-cd server
-py -3.12 -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
+AI miyasi kompyuterning o'zida ishlaydi: [Ollama](https://ollama.com/download) + ochiq model. Pul, API kaliti va internet kerak emas (faqat modelni bir marta yuklab olishda).
 
-# AI kaliti: brauzer orqali kirish (tavsiya) yoki API kaliti
-ant auth login                       # yoki: $env:ANTHROPIC_API_KEY = "..."  (kodga yozilmaydi)
+1. [Python 3.12+](https://www.python.org/downloads/) va [Ollama](https://ollama.com/download) o'rnating.
+2. `server` papkasidagi `start-windows.bat` faylini ikki marta bosing. U:
+   - kutubxonalarni o'rnatadi, modelni yuklab oladi (`qwen3:8b`, ~5 GB);
+   - birinchi marta qurilma tokenini (`mj_...`) chiqaradi: uni nusxalab oling;
+   - kompyuteringiz IP manzilini ko'rsatadi va serverni ishga tushiradi.
+3. Telefonda: Sozlamalar → AI server → manzil `http://<IP>:8000`, token → Saqlash → Tekshirish.
+   Telefon va kompyuter bitta Wi-Fi'da bo'lishi kerak. Windows Firewall so'rasa, "Private network"ga ruxsat bering.
 
-python -m app.cli create-device "Telefonim"   # chiqqan mj_... tokenni ilovaga kiriting
-uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000
-```
+Model tanlash (kompyuter quvvatiga qarab, `set MIRJALOL_MODEL=...`):
 
-Linux/macOS'da `source .venv/bin/activate` va `export ANTHROPIC_API_KEY=...`.
+| Operativ xotira (RAM) | Tavsiya | Izoh |
+| --- | --- | --- |
+| 8 GB | `qwen3:4b` | Tez, sodda savollar uchun |
+| 16 GB | `qwen3:8b` (standart) | Yaxshi muvozanat |
+| 32 GB+ yoki 12 GB+ GPU | `qwen3:14b` | Aqlliroq, sekinroq |
 
-Telefonda: Sozlamalar → AI server → manzil `http://<kompyuter IP>:8000`, token → Saqlash → Tekshirish.
-Kompyuter IP'sini `ipconfig` bilan bilib olasiz; telefon va kompyuter bitta Wi-Fi'da bo'lishi kerak,
-Windows Firewall 8000-portga ruxsat so'rasa, "Private network" uchun ruxsat bering.
+Mahalliy modellar o'zbek tilida bulutdagi katta modellardan zaifroq. Ixtiyoriy pullik variant:
+`MIRJALOL_LLM_PROVIDER=anthropic`, `MIRJALOL_MODEL=claude-opus-5-5` va `ANTHROPIC_API_KEY` (har so'rov uchun to'lov).
 
-Kalitsiz sinash: `MIRJALOL_LLM_PROVIDER=echo` (javob AI emas, faqat ulanishni tekshiradi).
+## O'rganish (xotira)
+
+Chatda yozing: `Eslab qol: qahvani shakarsiz ichaman`. Mirjalol buni saqlaydi va keyingi barcha javoblarda hisobga oladi.
+`Nimalarni bilasan?` saqlanganlarni ko'rsatadi, `Unut: qahva` o'chiradi. Har qurilmaning xotirasi alohida.
 
 ## API
 
@@ -32,6 +37,7 @@ Kalitsiz sinash: `MIRJALOL_LLM_PROVIDER=echo` (javob AI emas, faqat ulanishni te
 | `GET /health` | yo'q | Server holati |
 | `GET /v1/me` | ha | Token tekshiruvi |
 | `POST /v1/chat` `{message, conversation_id?}` | ha | AI javobi, suhbat tarixi serverda saqlanadi |
+| `GET /v1/memory` | ha | O'rgatilgan faktlar |
 
 ## Testlar
 

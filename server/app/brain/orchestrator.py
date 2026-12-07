@@ -3,6 +3,7 @@ vositalari (tool use) va Ruxsatlar tekshiruvi ulanadi."""
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.brain import memory
 from app.brain.providers import ChatTurn, LLMProvider, LLMResult
 from app.db import AuditLog, Conversation, Device, Message
 
@@ -13,6 +14,7 @@ Hissiyotlarni taqlid qilma. Bilmagan narsangni bilmasligingni ayt.
 Hozircha sen faqat matnli suhbat qila olasan: internetda qidirish, to'lov, savdo, fayllar yoki
 qurilmani boshqarish kabi amallarni bajara olmaysan. Bunday amalni bajardim deb hech qachon aytma;
 kerak bo'lsa, foydalanuvchi o'zi qanday bajarishini tushuntir.
+Foydalanuvchi "Eslab qol: ..." deb yozib senga yangi narsalarni o'rgatishi mumkin.
 Telefon ekranida o'qiladi: uzun jadval va ortiqcha formatlashdan qoch."""
 
 
@@ -46,8 +48,13 @@ class Brain:
 
     async def chat(self, db: Session, device: Device, text: str, conversation_id: int | None) -> tuple[int, LLMResult]:
         conv = self._conversation(db, device, conversation_id)
-        history = self._history(db, conv) + [ChatTurn("user", text)]
-        result = await self.provider.complete(SYSTEM_PROMPT, history)
+        command = memory.handle_command(db, device, text)
+        if command is not None:
+            result = LLMResult(text=command.text, model="memory")
+        else:
+            history = self._history(db, conv) + [ChatTurn("user", text)]
+            system = SYSTEM_PROMPT + memory.prompt_block(memory.facts_for(db, device))
+            result = await self.provider.complete(system, history)
         # Xabarlar faqat muvaffaqiyatli javobdan keyin saqlanadi, shunda tarix "user, user" bo'lib qolmaydi.
         db.add(Message(conversation_id=conv.id, role="user", content=text))
         db.add(Message(conversation_id=conv.id, role="assistant", content=result.text))

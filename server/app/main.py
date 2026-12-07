@@ -5,6 +5,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.brain import memory
 from app.brain.orchestrator import Brain
 from app.brain.providers import LLMProvider, ProviderError, build_provider
 from app.config import Settings, load_settings
@@ -32,7 +33,7 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
     app = FastAPI(title="Mirjalol 2.0", version=VERSION)
     app.state.sessions = session_factory or make_session_factory(settings.database_url)
     app.state.brain = Brain(
-        provider or build_provider(settings.llm_provider, settings.model, settings.effort),
+        provider or build_provider(settings.llm_provider, settings.model, settings.effort, settings.ollama_url),
         settings.history_limit,
     )
     app.state.provider_name = "custom" if provider else settings.llm_provider
@@ -56,6 +57,10 @@ def create_app(settings: Settings | None = None, provider: LLMProvider | None = 
     @app.get("/v1/me")
     def me(device: Device = Depends(get_device)) -> dict:
         return {"device": device.name}
+
+    @app.get("/v1/memory")
+    def list_memory(device: Device = Depends(get_device), db: Session = Depends(get_db)) -> list[dict]:
+        return [{"id": f.id, "text": f.text} for f in memory.facts_for(db, device)]
 
     @app.post("/v1/chat", response_model=ChatResponse)
     async def chat(body: ChatRequest, request: Request, device: Device = Depends(get_device),

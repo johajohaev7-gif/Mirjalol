@@ -52,3 +52,12 @@ def make_session_factory(database_url: str):
     engine = create_engine(database_url, connect_args=connect_args)
     Base.metadata.create_all(engine)
     return sessionmaker(engine, expire_on_commit=False)
+
+
+class Fact(Base):
+    """Uzoq muddatli xotira: foydalanuvchi o'rgatgan faktlar va afzalliklar."""
+    __tablename__ = "facts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    device_id: Mapped[int] = mapped_column(ForeignKey("devices.id"), index=True)
+    text: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)

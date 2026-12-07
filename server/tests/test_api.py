@@ -10,7 +10,7 @@ from app.brain.providers import ChatTurn, EchoProvider, LLMResult, ProviderError
 from app.config import Settings
 from app.db import Base, Message
 from app.main import create_app
-from app.security import create_device, hash_token
+from app.security import create_device, hash_token  # noqa: F401
 
 
 class RecordingProvider:
