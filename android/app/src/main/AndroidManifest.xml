@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- 1-bosqichda hech qanday xavfli ruxsat so'ralmaydi. Mikrofon (3-bosqich) va kamera
+    <!-- Internet: AI serveriga ulanish (2-bosqich). Mikrofon (3-bosqich) va kamera
          (6-bosqich) ruxsatlari tegishli modul bilan, ish vaqtida so'raladi. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
+        android:networkSecurityConfig="@xml/network_security_config"
         android:allowBackup="false"
         android:icon="@drawable/ic_launcher"
         android:roundIcon="@drawable/ic_launcher"

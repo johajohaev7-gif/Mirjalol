@@ -13,7 +13,7 @@ data class AssistantModule(
 
 object ModuleRegistry {
     val all: List<AssistantModule> = listOf(
-        AssistantModule("chat", "Matnli muloqot", "Chat oynasi; hozircha offline buyruqlar, AI 2-bosqichda", 2, ModuleStatus.PARTIAL),
+        AssistantModule("chat", "Matnli muloqot", "Server orqali AI (Claude) bilan suhbat; serversiz offline buyruqlar", 2, ModuleStatus.PARTIAL),
         AssistantModule("voice", "Ovozli yordamchi", "Nutqni matnga va matnni nutqqa aylantirish, 30+ til", 3, ModuleStatus.PLANNED),
         AssistantModule("avatar", "3D avatar", "Animatsiyali avatar, lab sinxroni", 4, ModuleStatus.PLANNED),
         AssistantModule("offline", "Offline rejim", "Mahalliy baza, oddiy buyruqlar, sinxron navbati", 5, ModuleStatus.PARTIAL),

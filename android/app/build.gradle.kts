@@ -12,11 +12,10 @@ android {
         applicationId = "uz.mirjalol.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0-stage1"
-        // Server manzili 2-bosqichda local.properties yoki CI maxfiy o'zgaruvchisidan olinadi.
-        // API kalitlari ilovaga hech qachon yozilmaydi.
-        buildConfigField("String", "SERVER_URL", "\"\"")
+        versionCode = 2
+        versionName = "0.2.0-stage2"
+        // Server manzili va qurilma tokeni ilovaning Sozlamalar ekranida kiritiladi.
+        // AI (Claude) API kaliti faqat serverda turadi va ilovaga hech qachon tushmaydi.
     }
 
     buildTypes {

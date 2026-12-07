@@ -2,7 +2,12 @@
 
 Shaxsiy AI yordamchi: Android, Windows va bitta server. To'liq arxitektura va bosqichli reja alohida hujjatda.
 
-## Holat: 1-bosqich (Android interfeysi)
+## Holat: 2-bosqich (AI miyasi va matnli muloqot)
+
+- `server/` — FastAPI, Claude orqali AI javoblari, suhbat xotirasi, qurilma tokenlari. Ishga tushirish: [server/README.md](server/README.md).
+- Android ilova Sozlamalar ekranida server manzili va token kiritiladi; server bo'lmasa offline buyruqlarga qaytadi.
+
+## 1-bosqich (Android interfeysi)
 
 | Qism | Holat |
 | --- | --- |

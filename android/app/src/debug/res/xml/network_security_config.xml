@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug: uydagi Wi-Fi tarmog'idagi kompyuterda ishlaydigan serverga http orqali ulanish uchun.
+     Release versiyada bu ruxsat yo'q (faqat HTTPS). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

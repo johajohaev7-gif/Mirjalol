@@ -17,7 +17,7 @@ class OfflineCommandEngineTest {
 
     @Test fun unknownQuestionIsHonest() {
         val a = engine.answer("Bitcoin narxi qancha bo'ladi?")
-        assertTrue(a.contains("hali ulanmagan"))
+        assertTrue(a.contains("hozir ulanmagan"))
     }
 
     // Regressiya: "nechi" ichidagi "hi" salomlashish deb tushunilmasligi kerak.

@@ -41,6 +41,7 @@ import uz.mirjalol.app.ui.components.AvatarOrb
 import uz.mirjalol.app.ui.theme.MColors
 import uz.mirjalol.core.AssistantState
 import uz.mirjalol.core.ChatMessage
+import uz.mirjalol.core.ReplySource
 
 @Composable
 fun ChatScreen(vm: ChatViewModel) {
@@ -58,8 +59,14 @@ fun ChatScreen(vm: ChatViewModel) {
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text("Mirjalol", style = MaterialTheme.typography.titleMedium, color = MColors.Text)
+                val config by vm.config.collectAsStateWithLifecycle()
                 Text(
-                    if (state.assistantState == AssistantState.THINKING) "o'ylayapti…" else "Offline rejim · AI 2-bosqichda",
+                    when {
+                        state.assistantState == AssistantState.THINKING -> "o'ylayapti…"
+                        !config.isComplete -> "Offline rejim · server ulanmagan"
+                        state.lastReplySource == ReplySource.OFFLINE_RULES -> "Server javob bermadi · offline"
+                        else -> "AI · server orqali"
+                    },
                     style = MaterialTheme.typography.labelSmall, color = MColors.TextDim,
                 )
             }
@@ -75,7 +82,7 @@ fun ChatScreen(vm: ChatViewModel) {
             if (state.messages.isEmpty()) {
                 item {
                     Text(
-                        "Savol yozing. Hozircha offline buyruqlar ishlaydi: \"soat nechi\", \"bugun sana\", \"modullar\", \"yordam\".",
+                        "Savol yozing. Server ulangan bo'lsa AI javob beradi; aks holda offline buyruqlar ishlaydi: \"soat nechi\", \"bugun sana\", \"modullar\", \"yordam\".",
                         color = MColors.TextDim, style = MaterialTheme.typography.bodyMedium,
                     )
                 }

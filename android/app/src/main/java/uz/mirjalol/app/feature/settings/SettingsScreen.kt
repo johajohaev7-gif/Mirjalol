@@ -25,7 +25,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import uz.mirjalol.app.BuildConfig
+import uz.mirjalol.app.data.ServerConfig
+import uz.mirjalol.app.feature.chat.ChatViewModel
 import uz.mirjalol.app.ui.components.GlassCard
 import uz.mirjalol.app.ui.components.ScreenTitle
 import uz.mirjalol.app.ui.theme.MColors
@@ -38,7 +48,7 @@ val supportedLanguages = listOf(
 )
 
 @Composable
-fun SettingsScreen() {
+fun SettingsScreen(vm: ChatViewModel) {
     val prefs = LocalContext.current.getSharedPreferences("mirjalol_settings", Context.MODE_PRIVATE)
     var lang by remember { mutableStateOf(prefs.getString("language", "auto") ?: "auto") }
     var open by remember { mutableStateOf(false) }
@@ -48,7 +58,7 @@ fun SettingsScreen() {
 
         GlassCard(Modifier.fillMaxWidth()) {
             Text("Profil", style = MaterialTheme.typography.titleMedium, color = MColors.Text)
-            Text("Hisob tizimi server bilan 2-bosqichda qo'shiladi. Hozir ma'lumotlar faqat shu qurilmada.", style = MaterialTheme.typography.bodyMedium, color = MColors.TextDim)
+            Text("Hozircha har bir qurilma o'z tokeni bilan ulanadi. Yagona hisob va sinxronizatsiya 11-bosqichda.", style = MaterialTheme.typography.bodyMedium, color = MColors.TextDim)
         }
 
         GlassCard(Modifier.fillMaxWidth()) {
@@ -71,13 +81,7 @@ fun SettingsScreen() {
             Text("Ro'yxat 3-bosqichda 30 tilgacha kengaytiriladi.", style = MaterialTheme.typography.labelSmall, color = MColors.TextDim)
         }
 
-        GlassCard(Modifier.fillMaxWidth()) {
-            Text("Server", style = MaterialTheme.typography.titleMedium, color = MColors.Text)
-            Text(
-                if (BuildConfig.SERVER_URL.isBlank()) "Ulanmagan · offline rejim" else BuildConfig.SERVER_URL,
-                style = MaterialTheme.typography.bodyMedium, color = MColors.Warn,
-            )
-        }
+        ServerCard(vm)
 
         GlassCard(Modifier.fillMaxWidth()) {
             Text("Xavfsizlik", style = MaterialTheme.typography.titleMedium, color = MColors.Text)
@@ -85,5 +89,50 @@ fun SettingsScreen() {
         }
 
         Text("Versiya ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.labelSmall, color = MColors.TextDim)
+    }
+}
+
+@Composable
+private fun ServerCard(vm: ChatViewModel) {
+    val saved by vm.config.collectAsStateWithLifecycle()
+    var url by remember(saved) { mutableStateOf(saved.baseUrl) }
+    var token by remember(saved) { mutableStateOf(saved.token) }
+    var status by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    GlassCard(Modifier.fillMaxWidth()) {
+        Text("AI server", style = MaterialTheme.typography.titleMedium, color = MColors.Text)
+        Text(
+            if (saved.isComplete) "Saqlangan: ${saved.baseUrl}" else "Ulanmagan · offline rejim",
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (saved.isComplete) MColors.Good else MColors.Warn,
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = url, onValueChange = { url = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            label = { Text("Server manzili") }, placeholder = { Text("http://192.168.1.10:8000") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = token, onValueChange = { token = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            label = { Text("Qurilma tokeni (mj_...)") }, visualTransformation = PasswordVisualTransformation(),
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { vm.saveConfig(ServerConfig(url, token)); status = "Saqlandi" }) { Text("Saqlash") }
+            TextButton(enabled = !busy && url.isNotBlank(), onClick = {
+                busy = true
+                status = "Tekshirilmoqda…"
+                scope.launch { status = vm.testConnection(ServerConfig(url, token)); busy = false }
+            }) { Text("Tekshirish") }
+        }
+        status?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MColors.TextDim) }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "Token serverda `python -m app.cli create-device` buyrug'i bilan yaratiladi va telefonda shifrlangan holda saqlanadi.",
+            style = MaterialTheme.typography.labelSmall, color = MColors.TextDim,
+        )
     }
 }

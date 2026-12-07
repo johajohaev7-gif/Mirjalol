@@ -29,9 +29,9 @@ class OfflineCommandEngine(
                 "Bugun ${now.format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))}, ${weekdayUz(now.dayOfWeek.value)}."
             words.hasPrefix("modul", "imkoniyat") || q.contains("nima qila") -> modulesSummary()
             words.hasPrefix("yordam", "help", "buyruq", "помощь") ->
-                "Offline buyruqlar: \"soat nechi\", \"bugun sana\", \"modullar\", \"yordam\". To'liq AI suhbat 2-bosqichda server ulangach ishlaydi."
+                "Offline buyruqlar: \"soat nechi\", \"bugun sana\", \"modullar\", \"yordam\". To'liq AI suhbat uchun Sozlamalarda server manzili va tokenini kiriting."
             else ->
-                "Bu savolga javob berish uchun AI miyasi kerak. U hali ulanmagan (2-bosqich). Hozircha \"yordam\" deb yozib, offline buyruqlarni ko'ring."
+                "Bu savolga javob berish uchun AI miyasi kerak, u esa hozir ulanmagan. Sozlamalarda serverni ulang yoki \"yordam\" deb yozib, offline buyruqlarni ko'ring."
         }
     }
 

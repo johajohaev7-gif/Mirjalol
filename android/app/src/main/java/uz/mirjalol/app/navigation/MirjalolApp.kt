@@ -97,7 +97,7 @@ private fun Graph(nav: NavHostController, chatVm: ChatViewModel, go: (String) ->
         composable(Routes.HOME) { HomeScreen(chatVm, onNavigate = go) }
         composable(Routes.CHAT) { ChatScreen(chatVm) }
         composable(Routes.MODULES) { ModulesScreen() }
-        composable(Routes.SETTINGS) { SettingsScreen() }
+        composable(Routes.SETTINGS) { SettingsScreen(chatVm) }
         composable(Routes.FINANCE) { FinanceScreen() }
         composable(Routes.TASKS) { TasksScreen() }
     }
