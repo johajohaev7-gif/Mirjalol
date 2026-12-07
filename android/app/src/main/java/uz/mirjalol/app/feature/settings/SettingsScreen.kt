@@ -155,6 +155,16 @@ private fun AvatarCard(vm: ChatViewModel) {
             scope.launch { status = vm.importAvatar(uri)?.let { "Xato: $it" } ?: "Avatar o'rnatildi. Bosh ekranni oching." }
         }
     }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val guard = remember { uz.mirjalol.app.avatar.AvatarCrashGuard(ctx) }
+    var guarded by remember { mutableStateOf(guard.hasCrash()) }
+    if (guarded) {
+        GlassCard(Modifier.fillMaxWidth()) {
+            Text("3D avatar o'chirilgan", style = MaterialTheme.typography.titleMedium, color = MColors.Text)
+            Text("Oldingi safar 3D avatar ilovani yopib yubordi, shuning uchun hozir 2D avatar ko'rsatilmoqda.", style = MaterialTheme.typography.bodyMedium, color = MColors.TextDim)
+            TextButton(onClick = { guard.reset(); guarded = false; status = "Bosh ekranni qayta oching" }) { Text("3D avatarni qayta sinash") }
+        }
+    }
     GlassCard(Modifier.fillMaxWidth()) {
         Text("3D avatar", style = MaterialTheme.typography.titleMedium, color = MColors.Text)
         Text(

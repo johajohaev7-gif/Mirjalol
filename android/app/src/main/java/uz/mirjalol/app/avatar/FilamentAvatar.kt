@@ -104,6 +104,16 @@ private class AvatarController(
     /** Tana va bosh suyaklarining asl (kameraga to'g'ri qaragan) lokal transformlari. */
     private val uprightRest = LinkedHashMap<Int, FloatArray>()
 
+    private var fillLight = 0
+    private var ambient: IndirectLight? = null
+
+    /**
+     * GLB baytlari. gltfio teksturalarni fon oqimlarida shu xotiradan o'qiydi, shuning uchun
+     * bufer controller yashaguncha tirik turishi shart (aks holda GC uni yig'ib, ilova yopiladi).
+     */
+    private val glbBuffer: ByteBuffer = ByteBuffer.allocateDirect(bytes.size)
+        .order(ByteOrder.nativeOrder()).put(bytes).also { it.rewind() }
+
     init {
         viewer.view.blendMode = View.BlendMode.TRANSLUCENT
         viewer.scene.skybox = null
@@ -111,8 +121,7 @@ private class AvatarController(
             clear = true
             clearColor = doubleArrayOf(0.0, 0.0, 0.0, 0.0)
         }
-        val buffer = ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder()).put(bytes).also { it.rewind() }
-        viewer.loadModelGlb(buffer)
+        viewer.loadModelGlb(glbBuffer)
         viewer.autoPlayAnimations = false
         viewer.cameraFocalLength = FOCAL_LENGTH_MM
         setupLighting()
@@ -204,9 +213,6 @@ private class AvatarController(
         viewer.scene.indirectLight = ambient
     }
 
-    private var fillLight = 0
-    private var ambient: IndirectLight? = null
-
     private fun captureUprightPose() {
         val asset = viewer.asset ?: return
         val tm = engine.transformManager
@@ -255,7 +261,6 @@ private class AvatarController(
             0f, 0f, s, 0f,
             -s * cx, -s * cy, -s * cz, 1f,
         )
-        val tm = engine.transformManager
         tm.setTransform(tm.getInstance(asset.root), m)
     }
 
