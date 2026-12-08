@@ -6,12 +6,16 @@
 window.__fail = function (m) { try { window.MirjalolAvatar && MirjalolAvatar.onError(String(m)); } catch (e) {} };
 window.addEventListener('error', function (e) { __fail((e.message || 'xato') + (e.filename ? ' @' + e.filename.split('/').pop() + ':' + e.lineno : '')); }, true);
 window.addEventListener('unhandledrejection', function (e) { __fail('promise: ' + (e.reason && e.reason.message || e.reason)); });
-(function () { var c = document.createElement('canvas'); if (!c.getContext('webgl2')) __fail('WebGL2 mavjud emas'); })();
+// three.js r162: WebGL2 bo'lmasa WebGL1 bilan ishlaydi (ba'zi telefonlarning WebView'ida WebGL2 yo'q).
+(function () {
+  var c = document.createElement('canvas');
+  if (!c.getContext('webgl2') && !c.getContext('webgl') && !c.getContext('experimental-webgl')) __fail('WebGL umuman mavjud emas (WebGL1 ham, WebGL2 ham)');
+})();
 </script>
 <script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
 </head><body>
 <script type="module">
-// Mirjalol 3D avatari (three.js, MIT). WebView alohida jarayonda ishlaydi: bu yerda xato bo'lsa ham ilova yopilmaydi.
+// Mirjalol 3D avatari (three.js r162, MIT). WebView alohida jarayonda ishlaydi: bu yerda xato bo'lsa ham ilova yopilmaydi.
 import * as THREE from 'three';
 import { GLTFLoader } from './jsm/loaders/GLTFLoader.js';
 

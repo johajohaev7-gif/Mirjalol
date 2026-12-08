@@ -131,3 +131,24 @@ def test_gemini_errors_are_friendly():
         assert False
     except ProviderError as e:
         assert "GEMINI_API_KEY" in str(e)
+
+
+def test_thinking_without_open_tag_is_not_streamed():
+    def handler(req):
+        lines = [{"message": {"content": "Okay, the user asked. Let me think."}, "done": False},
+                 {"message": {"content": "</think>\n\nSalom!"}, "done": False},
+                 {"message": {"content": " Qalaysiz?"}, "done": True, "done_reason": "stop"}]
+        return httpx.Response(200, content="\n".join(json.dumps(x) for x in lines).encode())
+    deltas = []
+    r = asyncio.run(_ollama(handler).stream("s", [ChatTurn("user", "x")], deltas.append))
+    assert r.text == "Salom! Qalaysiz?"
+    assert "Okay" not in "".join(deltas) and "".join(deltas) == "Salom! Qalaysiz?"
+
+
+def test_instruct_model_gets_no_think_flag():
+    seen = {}
+    def handler(req):
+        seen.update(json.loads(req.content))
+        return httpx.Response(200, content=json.dumps({"message": {"content": "ok"}, "done": True}).encode())
+    asyncio.run(OllamaProvider("qwen3:4b-instruct-2507-q4_K_M", transport=httpx.MockTransport(handler)).complete("s", [ChatTurn("user", "x")]))
+    assert "think" not in seen

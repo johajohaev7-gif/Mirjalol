@@ -15,7 +15,7 @@ Batafsil: [server/README.md](server/README.md).
 | Bosqich | Nima ishlaydi | Sinov |
 | --- | --- | --- |
 | 1. Android interfeysi | Bosh ekran, animatsiyali avatar o'rinbosari, chat, modullar, sozlamalar | CI'da yig'iladi |
-| 2. AI miyasi | Kompyuterdagi bepul model (qwen3:4b), suhbat xotirasi, "Eslab qol" o'rganish, qurilma tokenlari; server bo'lmasa offline buyruqlar | 19 server + 20 core testi |
+| 2. AI miyasi | Kompyuterdagi bepul model (qwen3 4B instruct), suhbat xotirasi, "Eslab qol" o'rganish, qurilma tokenlari; server bo'lmasa offline buyruqlar | 19 server + 20 core testi |
 | 3–11 | Ovoz, 3D avatar, kamera, moliya, trading va boshqalar | Rejada (ilovada "Tez orada") |
 
 Telefon va haqiqiy kompyuterda hali sinalmagan: chiqqan xatolarni yozing.

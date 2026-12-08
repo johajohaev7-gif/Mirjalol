@@ -122,7 +122,7 @@ class OllamaProvider:
             "messages": [{"role": "system", "content": system}] + [{"role": t.role, "content": t.content} for t in history],
         }
         # Videokartasiz kompyuterda "fikrlash" rejimi javobni bir necha barobar sekinlashtiradi.
-        if self.model.startswith(("qwen3", "deepseek-r1")):
+        if self.model.startswith(("qwen3", "deepseek-r1")) and "instruct" not in self.model:
             payload["think"] = False
         return payload
 
@@ -157,7 +157,12 @@ class OllamaProvider:
     async def stream(self, system: str, history: list[ChatTurn], on_delta: Delta) -> LLMResult:
         parts: list[str] = []
         truncated = False
-        in_think = False
+        # "Fikrlaydigan" modellar (masalan, qwen3 thinking-2507) mulohazani ochuvchi <think> tegisiz
+        # yozib, oxirida </think> qo'yadi. Shuning uchun boshini ushlab turamiz: </think> chiqsa,
+        # undan oldingi hamma narsa tashlanadi; chiqmasa, HOLD belgidan keyin oqim ochiladi.
+        hold = 400
+        pending = ""
+        released = False
         try:
             async with self._client() as client:
                 async with client.stream("POST", "/api/chat", json=self._payload(system, history, True)) as r:
@@ -170,16 +175,23 @@ class OllamaProvider:
                             raise ProviderError(f"Ollama xatosi: {chunk['error']}", 502)
                         piece = (chunk.get("message") or {}).get("content", "")
                         if piece:
-                            # <think> bloki foydalanuvchiga oqim sifatida yuborilmaydi.
-                            if "<think>" in piece:
-                                in_think = True
-                            if not in_think:
-                                on_delta(piece)
-                            if "</think>" in piece:
-                                in_think = False
                             parts.append(piece)
+                            if released:
+                                on_delta(piece)
+                            else:
+                                pending += piece
+                                if "</think>" in pending:
+                                    pending = pending.split("</think>", 1)[1].lstrip()
+                                    released = True
+                                    if pending:
+                                        on_delta(pending)
+                                elif len(pending) > hold and "<think>" not in pending:
+                                    released = True
+                                    on_delta(pending)
                         if chunk.get("done"):
                             truncated = chunk.get("done_reason") == "length"
+            if not released and pending and "<think>" not in pending:
+                on_delta(pending)
         except httpx.ConnectError as e:
             raise ProviderError("Ollama ishlamayapti. Kompyuterda Ollama dasturini ishga tushiring.", 503) from e
         except httpx.TimeoutException as e:
