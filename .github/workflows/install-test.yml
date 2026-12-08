@@ -1,0 +1,38 @@
+name: APK o'rnatish sinovi (emulator)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 34, 35]
+    steps:
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: "latest" APK ni olish
+        run: curl -sSL -o app.apk https://github.com/${{ github.repository }}/releases/download/latest/app-debug.apk && ls -la app.apk
+      - name: Imzo va manifest tekshiruvi
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/apksigner verify -v --print-certs app.apk
+          $BT/aapt2 dump badging app.apk | head -20
+      - name: Emulatorda o'rnatish va ishga tushirish
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            adb install -r app.apk || (adb logcat -d | grep -iE "PackageManager|PackageInstaller|INSTALL_" | tail -60; exit 1)
+            adb shell am start -W -n uz.mirjalol.app/.MainActivity
+            sleep 8
+            adb shell pidof uz.mirjalol.app || (adb logcat -d | grep -iE "AndroidRuntime|FATAL" | tail -60; exit 1)
+            adb shell dumpsys package uz.mirjalol.app | grep -E "versionName|versionCode"
