@@ -178,6 +178,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     fun stopConversation() {
         talkJob?.cancel(); talkJob = null
         voice.stopListening(); voice.stopSpeaking()
+        voice.muter.unmute()
         voice.holdBusy = false
         _talk.value = Talk.OFF
         uz.mirjalol.app.voice.TalkService.stop(getApplication())
@@ -194,7 +195,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         uz.mirjalol.app.voice.TalkService.onStopRequested = { viewModelScope.launch { stopConversation() } }
         uz.mirjalol.app.voice.TalkService.start(getApplication())
         talkJob = viewModelScope.launch {
-            var silent = 0
+            var lastVoice = System.currentTimeMillis()
+            var failures = 0
             try {
                 voice.speak("Eshityapman.")
                 waitSpeech()
@@ -202,11 +204,19 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     _talk.value = Talk.LISTENING
                     val heard = listenOnce()
                     if (heard == null) {
-                        if (++silent >= 4) { voice.speak("Suhbatni to'xtatdim."); break }
+                        // Jim tursangiz ham kutaveradi; faqat 3 daqiqa umuman gapirilmasa tugatadi.
+                        if (System.currentTimeMillis() - lastVoice > 3 * 60_000) { voice.speak("Uzoq jim turdingiz, suhbatni to'xtatdim."); waitSpeech(); break }
+                        kotlinx.coroutines.delay(150)
                         continue
                     }
-                    if (heard.startsWith("!")) { voice.speak(heard.drop(1)); waitSpeech(); break }
-                    silent = 0
+                    if (heard.startsWith("!")) {
+                        // Vaqtinchalik xato (mikrofon band va h.k.): biroz kutib qayta urinadi.
+                        if (++failures >= 5) { voice.speak(heard.drop(1)); waitSpeech(); break }
+                        kotlinx.coroutines.delay(800)
+                        continue
+                    }
+                    failures = 0
+                    lastVoice = System.currentTimeMillis()
                     if (Regex("""^(?:to'?xtat|bas|tamom|xayr|rahmat,?\s*bo'?ldi)\b""", RegexOption.IGNORE_CASE).containsMatchIn(heard.trim())) {
                         voice.speak("Xo'p, xayr!"); waitSpeech(); break
                     }
@@ -214,6 +224,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     askAndSpeak(heard)
                 }
             } finally {
+                voice.muter.unmute()
                 voice.holdBusy = false
                 _talk.value = Talk.OFF
                 talkJob = null
@@ -226,7 +237,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun listenOnce(): String? = kotlinx.coroutines.suspendCancellableCoroutine { cont ->
         var done = false
         fun finish(v: String?) { if (!done) { done = true; cont.resume(v) } }
-        voice.listen(onError = { e -> finish(if (e == "nomatch") null else "!$e") }) { finish(it) }
+        voice.listen(onError = { e -> finish(if (e == "nomatch") null else "!$e") }, quiet = true) { finish(it) }
         cont.invokeOnCancellation { voice.stopListening() }
     }
 

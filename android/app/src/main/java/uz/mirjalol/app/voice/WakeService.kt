@@ -59,12 +59,14 @@ class WakeService : Service() {
     private var awaitingUntil = 0L
     private var loop: Job? = null
     private var errors = 0
+    private lateinit var muter: BeepMuter
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
         voice = VoiceController(this, reportBusy = false)
+        muter = BeepMuter(this)
         runner = CommandRunner(this).apply { onLook = { openApp(Routes.EYE, null) } }
     }
 
@@ -94,6 +96,7 @@ class WakeService : Service() {
         loop?.cancel(); loop = null
         recognizer?.destroy(); recognizer = null
         voice.release()
+        muter.unmute()
         scope.cancel()
         super.onDestroy()
     }
@@ -122,15 +125,15 @@ class WakeService : Service() {
         val r = recognizer ?: SpeechRecognizer.createSpeechRecognizer(this).also { recognizer = it }
         var done = false
         var watcher: Job? = null
-        fun finish(v: String?) { if (!done) { done = true; watcher?.cancel(); cont.resume(v) } }
+        fun finish(v: String?) { if (!done) { done = true; watcher?.cancel(); muter.unmuteLater(); cont.resume(v) } }
         // Ilova ichida mikrofon bosilsa, darhol bo'shatamiz.
         watcher = scope.launch { appBusy.first { it }; runCatching { recognizer?.cancel() }; finish(null) }
         r.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) = Unit
+            override fun onReadyForSpeech(params: Bundle?) { muter.unmuteLater() }
             override fun onBeginningOfSpeech() = Unit
             override fun onRmsChanged(rmsdB: Float) = Unit
             override fun onBufferReceived(buffer: ByteArray?) = Unit
-            override fun onEndOfSpeech() = Unit
+            override fun onEndOfSpeech() { muter.mute() }
             override fun onEvent(eventType: Int, params: Bundle?) = Unit
             override fun onPartialResults(partialResults: Bundle?) = Unit
             override fun onResults(results: Bundle?) {
@@ -156,6 +159,7 @@ class WakeService : Service() {
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "uz-UZ")
             .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         cont.invokeOnCancellation { runCatching { r.cancel() } }
+        muter.mute()
         runCatching { r.startListening(intent) }.onFailure { finish(null) }
     }
 
@@ -185,6 +189,7 @@ class WakeService : Service() {
 
     /** O'z ovozini o'zi eshitib qolmasligi uchun gapirib bo'lishini kutadi. */
     private suspend fun speakAndWait(text: String) {
+        muter.unmute()
         voice.speak(text)
         delay(500)
         voice.speaking.first { !it }

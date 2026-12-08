@@ -46,6 +46,7 @@ class VoiceController(private val ctx: Context, private val reportBusy: Boolean 
 
     /** Navbatga qo'shib o'qiydi (javob gap-gap tayyor bo'lganda). */
     fun speakAdd(text: String) {
+        muter.unmute()
         val t = tts ?: return
         if (!ttsReady || text.isBlank()) return
         val spoken = if (uzbekVoice) text else UzbekForTurkishVoice.convert(text)
@@ -87,7 +88,10 @@ class VoiceController(private val ctx: Context, private val reportBusy: Boolean 
     fun recognitionAvailable() = SpeechRecognizer.isRecognitionAvailable(ctx)
 
     /** Asosiy oqimda chaqiriladi. [onResult] yakuniy matn bilan bir marta chaqiriladi. */
-    fun listen(onError: (String) -> Unit = {}, onResult: (String) -> Unit) {
+    val muter = BeepMuter(ctx)
+
+    /** [quiet]: "bip" ovozlarini o'chirib tinglash (suhbat rejimi uchun). */
+    fun listen(onError: (String) -> Unit = {}, quiet: Boolean = false, onResult: (String) -> Unit) {
         stopSpeaking()
         _error.value = null
         if (!recognitionAvailable()) {
@@ -99,25 +103,27 @@ class VoiceController(private val ctx: Context, private val reportBusy: Boolean 
         val r = SpeechRecognizer.createSpeechRecognizer(ctx)
         recognizer = r
         r.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) { setListening(true); _partial.value = "" }
+            override fun onReadyForSpeech(params: Bundle?) { setListening(true); _partial.value = ""; if (quiet) muter.unmuteLater() }
             override fun onBeginningOfSpeech() = Unit
             override fun onRmsChanged(rmsdB: Float) = Unit
             override fun onBufferReceived(buffer: ByteArray?) = Unit
-            override fun onEndOfSpeech() { setListening(false) }
+            override fun onEndOfSpeech() { setListening(false); if (quiet) muter.mute() }
             override fun onEvent(eventType: Int, params: Bundle?) = Unit
             override fun onPartialResults(partialResults: Bundle?) {
                 partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { _partial.value = it }
             }
             override fun onResults(results: Bundle?) {
                 setListening(false)
+                if (quiet) muter.unmuteLater()
                 val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
                 _partial.value = ""
                 if (text.isNotBlank()) onResult(text) else { _error.value = "Hech narsa eshitilmadi"; onError("nomatch") }
             }
             override fun onError(error: Int) {
                 setListening(false)
+                if (quiet) muter.unmuteLater()
                 _error.value = errorText(error)
-                onError(if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) "nomatch" else errorText(error))
+                onError(if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT || error == SpeechRecognizer.ERROR_CLIENT) "nomatch" else errorText(error))
             }
         })
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -125,6 +131,10 @@ class VoiceController(private val ctx: Context, private val reportBusy: Boolean 
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "uz-UZ")
             .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            // Gapingiz orasidagi qisqa to'xtalishlarda kesib qo'ymasin.
+            .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1800L)
+            .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
+        if (quiet) muter.mute()
         setListening(true)
         // Fondagi tinglash mikrofonni bo'shatishi uchun biroz kutamiz.
         if (WakeService.running.value) main.postDelayed({ runCatching { r.startListening(intent) } }, 400)
@@ -137,6 +147,7 @@ class VoiceController(private val ctx: Context, private val reportBusy: Boolean 
     }
 
     fun speak(text: String) {
+        muter.unmute()
         val t = tts ?: return
         if (!ttsReady || text.isBlank()) return
         val spoken = if (uzbekVoice) text else UzbekForTurkishVoice.convert(text)
@@ -149,6 +160,7 @@ class VoiceController(private val ctx: Context, private val reportBusy: Boolean 
     }
 
     fun release() {
+        muter.unmute()
         recognizer?.destroy(); recognizer = null
         tts?.shutdown(); tts = null
     }
