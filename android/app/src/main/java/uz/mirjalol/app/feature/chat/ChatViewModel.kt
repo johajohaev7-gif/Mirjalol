@@ -54,6 +54,10 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 null -> null
                 is uz.mirjalol.app.screen.ScreenCommand.OpenApp -> screen.openApp(cmd.name)
                 is uz.mirjalol.app.screen.ScreenCommand.TelegramSend -> screen.telegramSend(cmd.contact, cmd.message)
+                uz.mirjalol.app.screen.ScreenCommand.Back -> screen.back()
+                uz.mirjalol.app.screen.ScreenCommand.Home -> screen.home()
+                is uz.mirjalol.app.screen.ScreenCommand.Scroll -> screen.scroll(cmd.down)
+                is uz.mirjalol.app.screen.ScreenCommand.Tap -> screen.tap(cmd.label)
                 uz.mirjalol.app.screen.ScreenCommand.ReadScreen -> {
                     val seen = screen.readScreen()
                     when {

@@ -12,6 +12,15 @@
     <queries>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+        <!-- Ekranni boshqarish: telefondagi ilovalarni nomi bo'yicha topib ochish uchun. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <package android:name="org.telegram.messenger" />
+        <package android:name="org.telegram.messenger.web" />
+        <package android:name="org.telegram.plus" />
+        <package android:name="org.thunderdog.challegram" />
     </queries>
 
     <application
@@ -40,6 +49,7 @@
         <!-- Ekranni ko'rish va boshqarish: faqat foydalanuvchi Maxsus imkoniyatlarda o'zi yoqsa ishlaydi. -->
         <service
             android:name=".screen.MirjalolAccessibilityService"
+            android:label="Mirjalol"
             android:exported="false"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>

@@ -79,6 +79,51 @@ class ScreenAgent(private val ctx: Context) {
 
     fun readScreen(): ScreenText? = service?.readScreen()
 
+    fun home(): String {
+        val s = service ?: return notEnabledText()
+        return if (s.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME)) "Bosh ekranga qaytdim." else "Bosh ekranga qaytib bo'lmadi."
+    }
+
+    suspend fun back(): String {
+        val s = service ?: return notEnabledText()
+        toLastApp(s)
+        return if (s.back()) "Orqaga qaytdim." else "Orqaga qaytib bo'lmadi."
+    }
+
+    suspend fun scroll(down: Boolean): String {
+        val s = service ?: return notEnabledText()
+        toLastApp(s)
+        val node = all(s.root()).firstOrNull { it.isScrollable && it.isVisibleToUser }
+            ?: return "Bu ekranda suriladigan joy topilmadi."
+        val action = if (down) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+        return if (node.performAction(action)) (if (down) "Pastga surdim." else "Yuqoriga surdim.") else "Surib bo'lmadi: ekran oxiriga yetgan bo'lishi mumkin."
+    }
+
+    suspend fun tap(label: String): String {
+        val s = service ?: return notEnabledText()
+        toLastApp(s)
+        val q = label.lowercase()
+        val nodes = all(s.root()).filter { it.isVisibleToUser }
+        val hit = nodes.firstOrNull { n -> listOf(n.text, n.contentDescription).any { it?.toString()?.lowercase() == q } }
+            ?: nodes.firstOrNull { n -> listOf(n.text, n.contentDescription).any { it?.toString()?.lowercase()?.contains(q) == true } }
+            ?: return "Ekranda \"$label\" topilmadi."
+        val name = (hit.text ?: hit.contentDescription)?.toString() ?: label
+        if (RISKY_WORDS.any { name.lowercase().contains(it) } || s.currentPackage() in BLOCKED_PACKAGES) {
+            return "\"$name\" ni bosmayman: bu to'lov yoki xarid bo'lishi mumkin. O'zingiz bosing."
+        }
+        return if (clickNode(hit)) "\"$name\" bosildi." else "\"$name\" ni bosib bo'lmadi."
+    }
+
+    /** Buyruq Mirjalol ichida aytilgan bo'lsa, avval oxirgi ochilgan ilovaga qaytamiz. */
+    private suspend fun toLastApp(s: MirjalolAccessibilityService) {
+        if (s.currentPackage() != ctx.packageName) return
+        val pkg = MirjalolAccessibilityService.lastScreen?.packageName ?: return
+        val intent = ctx.packageManager.getLaunchIntentForPackage(pkg)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) ?: return
+        ctx.startActivity(intent)
+        waitFor(4000) { s.currentPackage() == pkg }
+        delay(600)
+    }
+
     // --- yordamchilar ---
     private suspend fun waitFor(timeoutMs: Long = 6000, cond: () -> Boolean): Boolean {
         val end = System.currentTimeMillis() + timeoutMs
@@ -154,6 +199,9 @@ class ScreenAgent(private val ctx: Context) {
             "yutub" to listOf("youtube"),
             "telegram" to listOf("telegram"),
         )
+        /** Bu so'zli tugmalarni Mirjalol bosmaydi (xavfsizlik: qizil daraja). */
+        val RISKY_WORDS = listOf("to'lov", "to‘lov", "to'lash", "sotib ol", "xarid", "buy", "pay", "оплат", "купить", "o'tkazma", "перевод", "transfer")
+        val BLOCKED_PACKAGES = setOf("uz.dida.payme", "uz.click.evo", "uz.kapitalbank.android", "uz.paynet.app", "com.google.android.apps.walletnfcrel")
         val SEND_LABELS = listOf("send", "yuborish", "jo'natish", "отправить")
     }
 }

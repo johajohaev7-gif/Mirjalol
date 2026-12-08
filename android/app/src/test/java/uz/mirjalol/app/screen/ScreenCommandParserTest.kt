@@ -24,6 +24,16 @@ class ScreenCommandParserTest {
         assertEquals(ScreenCommand.ReadScreen, p("Ekranni o'qi"))
     }
 
+    @Test fun navigation() {
+        assertEquals(ScreenCommand.Back, p("orqaga"))
+        assertEquals(ScreenCommand.Back, p("Orqaga qayt"))
+        assertEquals(ScreenCommand.Home, p("bosh ekranga qayt"))
+        assertEquals(ScreenCommand.Scroll(down = true), p("pastga sur"))
+        assertEquals(ScreenCommand.Scroll(down = false), p("yuqoriga aylantir"))
+        assertEquals(ScreenCommand.Tap("Yuborish"), p("Yuborish tugmasini bos"))
+        assertEquals(ScreenCommand.Tap("Obuna bo'lish"), p("Obuna bo'lish ni bos"))
+    }
+
     @Test fun normalChatIsNotACommand() {
         assertNull(p("bugun havo qanday"))
         assertNull(p("salom, qalaysan?"))
