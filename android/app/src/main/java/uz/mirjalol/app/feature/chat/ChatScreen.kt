@@ -110,7 +110,12 @@ fun ChatScreen(vm: ChatViewModel) {
             )
             Spacer(Modifier.width(8.dp))
             if (input.isBlank()) {
-                uz.mirjalol.app.feature.home.MicButton(vm, big = false)
+                val talk by vm.talkMode.collectAsStateWithLifecycle()
+                if (talk == ChatViewModel.Talk.OFF) {
+                    uz.mirjalol.app.feature.home.MicButton(vm, big = false)
+                    Spacer(Modifier.width(6.dp))
+                }
+                uz.mirjalol.app.feature.home.VoiceModeButton(vm, big = false)
             } else IconButton(
                 onClick = { vm.send(input); input = "" },
                 enabled = input.isNotBlank() && state.assistantState != AssistantState.THINKING,

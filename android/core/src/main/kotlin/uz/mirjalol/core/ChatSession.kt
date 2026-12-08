@@ -31,16 +31,17 @@ class ChatSession(
     val state: StateFlow<ChatUiState> = _state.asStateFlow()
     private var nextId = 1L
 
-    suspend fun send(text: String) {
+    /** [onReply] yakuniy javob tayyor bo'lishi bilan chaqiriladi (avatar animatsiyasini kutmasdan). */
+    suspend fun send(text: String, onReply: ((String) -> Unit)? = null) {
         val trimmed = text.trim()
-        if (trimmed.isEmpty() || busy) return
+        if (trimmed.isEmpty() || busy) { onReply?.invoke(""); return }
         busy = true
-        try { exchange(trimmed) } finally { busy = false }
+        try { exchange(trimmed, onReply) } finally { busy = false }
     }
 
     private var busy = false
 
-    private suspend fun exchange(trimmed: String) {
+    private suspend fun exchange(trimmed: String, onReply: ((String) -> Unit)? = null) {
         val userMsg = ChatMessage(nextId++, ChatMessage.Author.USER, trimmed, now())
         _state.update { it.copy(messages = it.messages + userMsg, assistantState = AssistantState.THINKING) }
         val history = _state.value.messages
@@ -65,6 +66,7 @@ class ChatSession(
             val msgs = if (st.messages.any { it.id == botId }) st.messages.map { if (it.id == botId) botMsg else it } else st.messages + botMsg
             st.copy(messages = msgs, assistantState = AssistantState.SPEAKING, lastReplySource = source ?: st.lastReplySource)
         }
+        onReply?.invoke(reply)
         busy = false // gapirish animatsiyasi paytida yangi savol yozish mumkin
         delay(speakingMillis(reply))
         _state.update { if (it.assistantState == AssistantState.SPEAKING) it.copy(assistantState = AssistantState.IDLE) else it }

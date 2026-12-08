@@ -12,8 +12,8 @@ android {
         applicationId = "uz.mirjalol.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 14
-        versionName = "0.9.0-live"
+        versionCode = 15
+        versionName = "0.9.1-talk"
         // Telefondagi AI faqat 64-bit protsessorlarda ishlaydi: 32-bit kutubxonalar APK hajmini behuda oshiradi.
         // x86_64 emulatorda o'rnatish sinovi uchun qoldirilgan.
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }

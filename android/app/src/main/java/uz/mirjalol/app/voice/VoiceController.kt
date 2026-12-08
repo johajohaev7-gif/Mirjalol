@@ -38,7 +38,21 @@ class VoiceController(private val ctx: Context, private val reportBusy: Boolean 
     private fun setListening(v: Boolean) { _listening.value = v; updateBusy() }
     private fun setSpeaking(v: Boolean) { _speaking.value = v; updateBusy() }
     /** Fondagi "Doim tinglash" bilan mikrofon talashmasligi uchun. */
-    private fun updateBusy() { if (reportBusy) WakeService.appBusy.value = _listening.value || _speaking.value }
+    private fun updateBusy() { if (reportBusy) WakeService.appBusy.value = holdBusy || _listening.value || _speaking.value }
+
+    /** Suhbat rejimida mikrofon butun suhbat davomida Mirjalol ilovasida qoladi. */
+    var holdBusy = false
+        set(v) { field = v; updateBusy() }
+
+    /** Navbatga qo'shib o'qiydi (javob gap-gap tayyor bo'lganda). */
+    fun speakAdd(text: String) {
+        val t = tts ?: return
+        if (!ttsReady || text.isBlank()) return
+        val spoken = if (uzbekVoice) text else UzbekForTurkishVoice.convert(text)
+        t.speak(spoken.take(TextToSpeech.getMaxSpeechInputLength() - 1), TextToSpeech.QUEUE_ADD, null, "mirjalol-${System.nanoTime()}")
+    }
+
+    fun ttsBusy(): Boolean = tts?.isSpeaking == true
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var uzbekVoice = false
@@ -73,11 +87,12 @@ class VoiceController(private val ctx: Context, private val reportBusy: Boolean 
     fun recognitionAvailable() = SpeechRecognizer.isRecognitionAvailable(ctx)
 
     /** Asosiy oqimda chaqiriladi. [onResult] yakuniy matn bilan bir marta chaqiriladi. */
-    fun listen(onResult: (String) -> Unit) {
+    fun listen(onError: (String) -> Unit = {}, onResult: (String) -> Unit) {
         stopSpeaking()
         _error.value = null
         if (!recognitionAvailable()) {
             _error.value = "Telefonda nutqni aniqlash xizmati yo'q (Google ilovasini o'rnating yoki yangilang)"
+            onError(_error.value!!)
             return
         }
         recognizer?.destroy()
@@ -97,11 +112,12 @@ class VoiceController(private val ctx: Context, private val reportBusy: Boolean 
                 setListening(false)
                 val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
                 _partial.value = ""
-                if (text.isNotBlank()) onResult(text) else _error.value = "Hech narsa eshitilmadi"
+                if (text.isNotBlank()) onResult(text) else { _error.value = "Hech narsa eshitilmadi"; onError("nomatch") }
             }
             override fun onError(error: Int) {
                 setListening(false)
                 _error.value = errorText(error)
+                onError(if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) "nomatch" else errorText(error))
             }
         })
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)

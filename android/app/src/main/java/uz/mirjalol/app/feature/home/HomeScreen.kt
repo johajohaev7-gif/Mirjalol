@@ -23,6 +23,9 @@ import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.PanTool
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.FilledIconButton
@@ -75,7 +78,13 @@ fun HomeScreen(chatVm: ChatViewModel, onNavigate: (String) -> Unit) {
         )
         Spacer(Modifier.height(20.dp))
 
-        MicButton(chatVm)
+        androidx.compose.foundation.layout.Row(
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(20.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            MicButton(chatVm)
+            VoiceModeButton(chatVm)
+        }
         Spacer(Modifier.height(16.dp))
 
         Row(Modifier.fillMaxWidth().widthIn(max = 600.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -156,6 +165,72 @@ fun MicButton(chatVm: ChatViewModel, onHeard: () -> Unit = {}, big: Boolean = tr
                 Spacer(Modifier.height(8.dp))
                 Text(it, color = if (error != null && !listening) MColors.Warn else MColors.TextDim, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
             }
+        }
+    }
+}
+
+/**
+ * Suhbat rejimi: bir marta bosiladi, keyin Mirjalol tinglaydi → javob beradi → yana tinglaydi.
+ * Gapirayotganda bossangiz, gapini bo'lib sizni tinglaydi. "To'xtat" yoki "xayr" desangiz tugaydi.
+ */
+@Composable
+fun VoiceModeButton(chatVm: ChatViewModel, big: Boolean = true) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val talk by chatVm.talkMode.collectAsStateWithLifecycle()
+    val partial by chatVm.voice.partial.collectAsStateWithLifecycle()
+    val permission = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { granted -> if (granted) chatVm.toggleConversation() }
+    val active = talk != ChatViewModel.Talk.OFF
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            FilledIconButton(
+                onClick = {
+                    when {
+                        talk == ChatViewModel.Talk.SPEAKING -> chatVm.interrupt()
+                        active -> chatVm.stopConversation()
+                        androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) ==
+                            android.content.pm.PackageManager.PERMISSION_GRANTED -> chatVm.toggleConversation()
+                        else -> permission.launch(android.Manifest.permission.RECORD_AUDIO)
+                    }
+                },
+                modifier = Modifier.size(if (big) 72.dp else 48.dp),
+                shape = CircleShape,
+                colors = IconButtonDefaults.filledIconButtonColors(containerColor = if (active) MColors.Cyan else MColors.Violet),
+            ) {
+                Icon(
+                    when (talk) {
+                        ChatViewModel.Talk.SPEAKING -> Icons.Filled.PanTool
+                        ChatViewModel.Talk.OFF -> Icons.Filled.GraphicEq
+                        else -> Icons.Filled.Stop
+                    },
+                    when (talk) {
+                        ChatViewModel.Talk.SPEAKING -> "Gapini bo'lish"
+                        ChatViewModel.Talk.OFF -> "Suhbat rejimi"
+                        else -> "Suhbatni to'xtatish"
+                    },
+                    Modifier.size(if (big) 32.dp else 24.dp),
+                )
+            }
+            if (active && !big) {
+                androidx.compose.material3.IconButton(onClick = { chatVm.stopConversation() }) {
+                    Icon(Icons.Filled.Close, "Suhbatni tugatish", tint = MColors.TextDim)
+                }
+            }
+        }
+        if (big) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                when (talk) {
+                    ChatViewModel.Talk.OFF -> "Suhbat rejimi"
+                    ChatViewModel.Talk.LISTENING -> partial.ifBlank { "Tinglayapman…" }
+                    ChatViewModel.Talk.THINKING -> "O'ylayapman…"
+                    ChatViewModel.Talk.SPEAKING -> "Gapiryapman · bosib bo'ling"
+                },
+                color = MColors.TextDim, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
+                modifier = Modifier.widthIn(max = 160.dp),
+            )
+            if (active) androidx.compose.material3.TextButton(onClick = { chatVm.stopConversation() }) { Text("Tugatish") }
         }
     }
 }

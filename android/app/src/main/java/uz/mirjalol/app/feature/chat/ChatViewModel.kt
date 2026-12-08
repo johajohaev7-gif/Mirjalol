@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.stateIn
 import uz.mirjalol.app.voice.VoiceController
 import uz.mirjalol.core.AssistantState
 import kotlinx.coroutines.launch
+import kotlin.coroutines.resume
 import uz.mirjalol.app.data.HttpAssistantApi
 import uz.mirjalol.app.data.ServerConfig
 import uz.mirjalol.app.data.ServerConfigStore
@@ -163,6 +164,101 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     fun removeAvatar() {
         avatarFile.delete()
         _avatar.value = null
+    }
+
+    // --- Suhbat rejimi: bir marta bosiladi, keyin mikrofonni qayta bosmasdan gaplashiladi ---
+    enum class Talk { OFF, LISTENING, THINKING, SPEAKING }
+    private val _talk = MutableStateFlow(Talk.OFF)
+    val talkMode: StateFlow<Talk> = _talk.asStateFlow()
+    private var talkJob: kotlinx.coroutines.Job? = null
+
+    fun toggleConversation() { if (talkJob != null) stopConversation() else startConversation() }
+
+    fun stopConversation() {
+        talkJob?.cancel(); talkJob = null
+        voice.stopListening(); voice.stopSpeaking()
+        voice.holdBusy = false
+        _talk.value = Talk.OFF
+    }
+
+    /** Mirjalol gapirayotganda bosilsa: gapini to'xtatib, darhol sizni tinglaydi. */
+    fun interrupt() { if (_talk.value == Talk.SPEAKING) { interrupted = true; voice.stopSpeaking() } }
+    @Volatile private var interrupted = false
+    private var lastDone: kotlinx.coroutines.CompletableDeferred<String>? = null
+
+    private fun startConversation() {
+        voice.holdBusy = true
+        talkJob = viewModelScope.launch {
+            var silent = 0
+            try {
+                voice.speak("Eshityapman.")
+                waitSpeech()
+                while (true) {
+                    _talk.value = Talk.LISTENING
+                    val heard = listenOnce()
+                    if (heard == null) {
+                        if (++silent >= 4) { voice.speak("Suhbatni to'xtatdim."); break }
+                        continue
+                    }
+                    if (heard.startsWith("!")) { voice.speak(heard.drop(1)); waitSpeech(); break }
+                    silent = 0
+                    if (Regex("""^(?:to'?xtat|bas|tamom|xayr|rahmat,?\s*bo'?ldi)\b""", RegexOption.IGNORE_CASE).containsMatchIn(heard.trim())) {
+                        voice.speak("Xo'p, xayr!"); waitSpeech(); break
+                    }
+                    _talk.value = Talk.THINKING
+                    askAndSpeak(heard)
+                }
+            } finally {
+                voice.holdBusy = false
+                _talk.value = Talk.OFF
+                talkJob = null
+            }
+        }
+    }
+
+    /** Matn yoki null (jimlik). "!xato" — davom etib bo'lmaydigan xato. */
+    private suspend fun listenOnce(): String? = kotlinx.coroutines.suspendCancellableCoroutine { cont ->
+        var done = false
+        fun finish(v: String?) { if (!done) { done = true; cont.resume(v) } }
+        voice.listen(onError = { e -> finish(if (e == "nomatch") null else "!$e") }) { finish(it) }
+        cont.invokeOnCancellation { voice.stopListening() }
+    }
+
+    /** Javobni gap-gap o'qiydi: birinchi gap tayyor bo'lishi bilan gapira boshlaydi. */
+    private suspend fun askAndSpeak(text: String) {
+        // Oldingi javob (gapi bo'lingan bo'lsa ham) yozib bo'linishini kutamiz.
+        lastDone?.await()
+        interrupted = false
+        val done = kotlinx.coroutines.CompletableDeferred<String>()
+        lastDone = done
+        val before = session.state.value.messages.size
+        viewModelScope.launch { session.send(text) { done.complete(it) } }
+        var spoken = 0
+        fun flush(full: String, final: Boolean) {
+            if (interrupted) return
+            val cut = if (final) full.length else full.lastIndexOfAny(charArrayOf('.', '!', '?', '\n')) + 1
+            if (cut > spoken) {
+                val chunk = full.substring(spoken, cut).trim()
+                spoken = cut
+                if (chunk.isNotEmpty()) { _talk.value = Talk.SPEAKING; voice.speakAdd(chunk) }
+            }
+        }
+        while (!done.isCompleted && !interrupted) {
+            val msgs = session.state.value.messages
+            val reply = msgs.drop(before).lastOrNull { it.author == uz.mirjalol.core.ChatMessage.Author.ASSISTANT }?.text
+            if (reply != null) flush(reply, final = false)
+            kotlinx.coroutines.delay(150)
+        }
+        if (interrupted) return
+        val final = done.await()
+        if (spoken > final.length) spoken = 0 // javob oxirida tuzatilgan bo'lsa
+        flush(final, final = true)
+        waitSpeech()
+    }
+
+    private suspend fun waitSpeech() {
+        kotlinx.coroutines.delay(300)
+        while (voice.ttsBusy()) kotlinx.coroutines.delay(150)
     }
 
     fun send(text: String, speak: Boolean = false) {
