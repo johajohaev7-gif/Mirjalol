@@ -2,6 +2,7 @@ package uz.mirjalol.app.ondevice
 
 import android.content.Context
 import com.google.ai.edge.litertlm.Backend
+import com.google.ai.edge.litertlm.Content
 import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.Conversation
 import com.google.ai.edge.litertlm.ConversationConfig
@@ -29,7 +30,11 @@ class OnDeviceEngine(
     private val ctx: Context,
     private val modelFile: File,
     private val uzbek: UzbekPack,
+    private val vision: Boolean = false,
 ) : AssistantEngine {
+    /** Rasm tahlili ishga tushdimi (model va telefon qo'llasa). */
+    var visionReady = false
+        private set
     private val lock = Mutex()
     private var engine: Engine? = null
     private var conversation: Conversation? = null
@@ -53,9 +58,7 @@ class OnDeviceEngine(
 
     private fun conversationLocked(): Conversation {
         conversation?.let { return it }
-        val e = engine ?: Engine(
-            EngineConfig(modelPath = modelFile.absolutePath, backend = Backend.CPU(), cacheDir = ctx.cacheDir.path),
-        ).also { it.initialize(); engine = it }
+        val e = engineLocked()
         val now = SimpleDateFormat("dd.MM.yyyy, HH:mm", Locale.US).format(Date())
         val system = buildString {
             append(SYSTEM_PROMPT)
@@ -66,6 +69,46 @@ class OnDeviceEngine(
         return e.createConversation(
             ConversationConfig(systemInstruction = Contents.of(system), initialMessages = initial),
         ).also { conversation = it }
+    }
+
+    private fun engineLocked(): Engine {
+        engine?.let { return it }
+        // Rasm uchun avval GPU, bo'lmasa CPU; ikkalasi ham ishlamasa faqat matn.
+        val attempts = if (vision) listOf<Backend?>(Backend.GPU(), Backend.CPU(), null) else listOf(null)
+        var last: Throwable? = null
+        for (vb in attempts) {
+            val cfg = if (vb == null) EngineConfig(modelPath = modelFile.absolutePath, backend = Backend.CPU(), cacheDir = ctx.cacheDir.path)
+            else EngineConfig(modelPath = modelFile.absolutePath, backend = Backend.CPU(), visionBackend = vb, cacheDir = ctx.cacheDir.path)
+            val e = runCatching { Engine(cfg).also { it.initialize() } }.onFailure { last = it }.getOrNull() ?: continue
+            visionReady = vb != null
+            engine = e
+            return e
+        }
+        throw IllegalStateException("Modelni ishga tushirib bo'lmadi: ${last?.message}", last)
+    }
+
+    /**
+     * Rasmni ko'rib javob beradi. Har rasm alohida qisqa suhbatda (asosiy suhbat konteksti rasmlar
+     * bilan to'lib ketmasligi uchun).
+     */
+    suspend fun see(image: File, question: String, onPartial: (String) -> Unit): String = withContext(Dispatchers.Default) {
+        lock.withLock {
+            val e = engineLocked()
+            if (!visionReady) error("Bu model yoki telefon rasmni ko'ra olmaydi")
+            val system = "$SYSTEM_PROMPT\nSenga telefon kamerasidan olingan rasm beriladi: bu sening ko'zing. " +
+                "Ko'rganingni o'zbek tilida qisqa va aniq ayt. Odamlar haqida faqat ko'rinib turgan narsani ayt, taxmin qilma."
+            val conv = e.createConversation(ConversationConfig(systemInstruction = Contents.of(system)))
+            try {
+                val sb = StringBuilder()
+                conv.sendMessageAsync(Contents.of(Content.ImageFile(image.absolutePath), Content.Text(question))).collect { chunk ->
+                    sb.append(chunk.toString())
+                    onPartial(sb.toString())
+                }
+                uzbek.fix(sb.toString().trim()).ifBlank { "(bo'sh javob)" }
+            } finally {
+                runCatching { conv.close() }
+            }
+        }
     }
 
     /** Yangi suhbat (tarix tozalanadi), model xotirada qoladi. */

@@ -65,6 +65,12 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AssistantState.IDLE)
 
+    /** Kamera ("ko'z"): kadrni telefondagi AI'ga ko'rsatadi. */
+    suspend fun see(image: java.io.File, question: String, onPartial: (String) -> Unit): String =
+        phoneBrain.see(image, question, onPartial)
+
+    fun speakIfEnabled(text: String) { if (_speakReplies.value) voice.speak(text) }
+
     /** Mikrofon tugmasi: eshitadi, matnni yuboradi, javobni (yoqilgan bo'lsa) o'qiydi. */
     fun talk() {
         if (voice.listening.value) { voice.stopListening(); return }

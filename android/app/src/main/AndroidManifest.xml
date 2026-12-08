@@ -4,6 +4,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Mikrofon: faqat mikrofon tugmasi bosilganda so'raladi va ishlatiladi (3-bosqich, ovoz). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Kamera ("ko'z"): faqat Ko'z ekranida yoqilganda ishlaydi. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <!-- Android 11+: tizimdagi nutq va TTS xizmatlarini topish uchun. -->
     <queries>
@@ -19,6 +22,10 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Mirjalol">
+        <!-- LiteRT-LM GPU (rasm tahlili uchun), bo'lmasa CPU ishlatiladi. -->
+        <uses-native-library android:name="libvndksupport.so" android:required="false" />
+        <uses-native-library android:name="libOpenCL.so" android:required="false" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

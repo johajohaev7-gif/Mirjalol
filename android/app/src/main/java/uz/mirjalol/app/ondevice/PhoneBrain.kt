@@ -31,11 +31,22 @@ class PhoneBrain(
                 ReplySource.OFFLINE_RULES,
             )
         }
-        val engine = current?.takeIf { it.first == m.id }?.second ?: run {
+        return engineFor(m).replyStreaming(userText, history, onPartial)
+    }
+
+    private suspend fun engineFor(m: LocalModel): OnDeviceEngine =
+        current?.takeIf { it.first == m.id }?.second ?: run {
             current?.second?.close()
-            OnDeviceEngine(ctx, models.file(m), uzbek).also { current = m.id to it }
+            OnDeviceEngine(ctx, models.file(m), uzbek, vision = m.vision).also { current = m.id to it }
         }
-        return engine.replyStreaming(userText, history, onPartial)
+
+    /** Kamera: rasmni ko'rib javob. Xato bo'lsa foydalanuvchiga tushunarli matn qaytaradi. */
+    suspend fun see(image: java.io.File, question: String, onPartial: (String) -> Unit): String {
+        val m = selected()
+        if (!m.vision) return "Tanlangan model (${m.title}) rasmni ko'ra olmaydi. Sozlamalarda Gemma 4 E2B ni tanlang."
+        if (!models.isReady(m)) return "Avval Sozlamalar → AI miyasi bo'limida modelni yuklab oling."
+        return runCatching { engineFor(m).see(image, question, onPartial) }
+            .getOrElse { "Rasmni tahlil qilib bo'lmadi: ${it.message}" }
     }
 
     suspend fun resetConversation() = current?.second?.resetConversation()

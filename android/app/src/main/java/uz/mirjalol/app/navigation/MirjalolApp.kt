@@ -100,5 +100,6 @@ private fun Graph(nav: NavHostController, chatVm: ChatViewModel, go: (String) ->
         composable(Routes.SETTINGS) { SettingsScreen(chatVm) }
         composable(Routes.FINANCE) { FinanceScreen() }
         composable(Routes.TASKS) { TasksScreen() }
+        composable(Routes.EYE) { uz.mirjalol.app.feature.eye.EyeScreen(chatVm) }
     }
 }

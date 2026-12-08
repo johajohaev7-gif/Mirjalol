@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Settings
@@ -95,6 +96,7 @@ fun HomeScreen(chatVm: ChatViewModel, onNavigate: (String) -> Unit) {
         Spacer(Modifier.height(24.dp))
 
         val tiles = listOf(
+            Tile("Ko'z", "Kamera orqali ko'radi", Icons.Filled.Visibility, Routes.EYE),
             Tile("Vazifalar", "Holat va bildirishnomalar", Icons.Filled.NotificationsActive, Routes.TASKS),
             Tile("Moliya", "Dashboard", Icons.Filled.AccountBalanceWallet, Routes.FINANCE),
             Tile("Modullar", "Barcha imkoniyatlar", Icons.Filled.Apps, Routes.MODULES),

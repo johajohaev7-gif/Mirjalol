@@ -12,8 +12,8 @@ android {
         applicationId = "uz.mirjalol.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10
-        versionName = "0.6.0-voice"
+        versionCode = 11
+        versionName = "0.7.0-eye"
         // Server manzili va qurilma tokeni ilovaning Sozlamalar ekranida kiritiladi.
         // AI (Claude) API kaliti faqat serverda turadi va ilovaga hech qachon tushmaydi.
     }
@@ -67,6 +67,9 @@ dependencies {
     // 3D avatar: Google Filament (glTF/GLB, morph target orqali lab harakati)
     implementation(libs.androidx.webkit)
     implementation(libs.litertlm.android)
+    implementation(libs.camerax.camera2)
+    implementation(libs.camerax.lifecycle)
+    implementation(libs.camerax.view)
     debugImplementation(libs.androidx.ui.tooling)
 
     testImplementation(libs.junit)

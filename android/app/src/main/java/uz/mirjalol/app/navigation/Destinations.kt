@@ -14,6 +14,7 @@ object Routes {
     const val SETTINGS = "settings"
     const val FINANCE = "finance"
     const val TASKS = "tasks"
+    const val EYE = "eye"
 }
 
 data class TopDestination(val route: String, val label: String, val icon: ImageVector)

@@ -12,6 +12,8 @@ data class LocalModel(
     val url: String,
     val approxBytes: Long,
     val note: String,
+    /** Rasmni "ko'ra" oladimi (kamera funksiyasi uchun). */
+    val vision: Boolean = false,
 )
 
 object ModelCatalog {
@@ -21,7 +23,8 @@ object ModelCatalog {
         fileName = "gemma-4-E2B-it.litertlm",
         url = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm",
         approxBytes = 2_583_000_000L,
-        note = "~2.6 GB. Ko'p tilli, o'zbekchani kichik modellardan yaxshiroq tushunadi. 8 GB RAM yetarli.",
+        note = "~2.6 GB. Ko'p tilli, o'zbekchani kichik modellardan yaxshiroq tushunadi, rasmni ham ko'radi. 8 GB RAM yetarli.",
+        vision = true,
     )
     val QWEN3_06B = LocalModel(
         id = "qwen3-0.6b",
@@ -29,7 +32,7 @@ object ModelCatalog {
         fileName = "Qwen3-0.6B.litertlm",
         url = "https://huggingface.co/litert-community/Qwen3-0.6B/resolve/main/Qwen3-0.6B.litertlm",
         approxBytes = 614_000_000L,
-        note = "~0.6 GB. Juda tez, lekin o'zbek tilida zaif.",
+        note = "~0.6 GB. Juda tez, lekin o'zbek tilida zaif va kamerani ko'rmaydi.",
     )
     val all = listOf(GEMMA_4_E2B, QWEN3_06B)
     fun byId(id: String?) = all.firstOrNull { it.id == id }
