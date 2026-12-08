@@ -53,8 +53,8 @@ class ChatSessionTest {
     }
 
     @Test fun registryHasNoFakeReadyModules() {
-        // 1-bosqichda hech bir modul to'liq tayyor deb belgilanmagan bo'lishi kerak.
-        assertTrue(ModuleRegistry.all.none { it.status == ModuleStatus.READY })
+        // Faqat telefonda sinalgan va ishlayotgani tasdiqlangan modul "tayyor" bo'la oladi.
+        assertEquals(listOf("chat"), ModuleRegistry.all.filter { it.status == ModuleStatus.READY }.map { it.id })
     }
 
     private class StreamingEngine : AssistantEngine {

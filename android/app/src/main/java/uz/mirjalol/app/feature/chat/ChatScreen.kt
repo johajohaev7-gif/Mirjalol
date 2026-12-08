@@ -55,7 +55,8 @@ fun ChatScreen(vm: ChatViewModel) {
 
     Column(Modifier.fillMaxSize().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            AvatarOrb(state.assistantState, size = 48.dp)
+            val avatarState by vm.avatarState.collectAsStateWithLifecycle()
+            AvatarOrb(avatarState, size = 48.dp)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text("Mirjalol", style = MaterialTheme.typography.titleMedium, color = MColors.Text)
@@ -64,6 +65,7 @@ fun ChatScreen(vm: ChatViewModel) {
                 Text(
                     when {
                         state.assistantState == AssistantState.THINKING -> "o'ylayapti…"
+                        avatarState == AssistantState.LISTENING -> "eshityapman…"
                         brain == BRAIN_PHONE && state.lastReplySource == ReplySource.OFFLINE_RULES -> "Model yuklanmagan · offline"
                         brain == BRAIN_PHONE -> "AI · telefonda, internetsiz"
                         !config.isComplete -> "Offline rejim · server ulanmagan"
@@ -107,7 +109,9 @@ fun ChatScreen(vm: ChatViewModel) {
                 ),
             )
             Spacer(Modifier.width(8.dp))
-            IconButton(
+            if (input.isBlank()) {
+                uz.mirjalol.app.feature.home.MicButton(vm, big = false)
+            } else IconButton(
                 onClick = { vm.send(input); input = "" },
                 enabled = input.isNotBlank() && state.assistantState != AssistantState.THINKING,
                 modifier = Modifier.clip(RoundedCornerShape(50)).background(MColors.Accent),

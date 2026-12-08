@@ -97,6 +97,7 @@ fun SettingsScreen(vm: ChatViewModel) {
         val brain by vm.brainMode.collectAsStateWithLifecycle()
 
         BrainCard(vm)
+        VoiceCard(vm)
 
         if (brain == BRAIN_SERVER) ServerCard(vm)
 
@@ -298,4 +299,24 @@ private fun ModelDownloadRow(vm: ChatViewModel, m: LocalModel) {
         }
     }
     error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MColors.Warn) }
+}
+
+@Composable
+private fun VoiceCard(vm: ChatViewModel) {
+    val speak by vm.speakReplies.collectAsStateWithLifecycle()
+    val info by vm.voice.ttsInfo.collectAsStateWithLifecycle()
+    GlassCard(Modifier.fillMaxWidth()) {
+        Text("Ovoz", style = MaterialTheme.typography.titleMedium, color = MColors.Text)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = speak, onCheckedChange = { vm.setSpeakReplies(it) })
+            Text("Mikrofon orqali so'ralganda javobni ovoz chiqarib o'qish", style = MaterialTheme.typography.bodyMedium, color = MColors.Text)
+        }
+        Text("Ovoz: $info", style = MaterialTheme.typography.labelSmall, color = MColors.TextDim)
+        Text(
+            if (vm.voice.recognitionAvailable()) "Nutqni aniqlash: telefon xizmati (o'zbekcha uchun odatda internet kerak)."
+            else "Nutqni aniqlash xizmati topilmadi: Google ilovasini o'rnating yoki yangilang.",
+            style = MaterialTheme.typography.labelSmall, color = MColors.TextDim,
+        )
+        TextButton(onClick = { vm.voice.speak("Salom! Men Mirjalolman. Ovozim shunday eshitiladi.") }) { Text("Ovozni sinash") }
+    }
 }

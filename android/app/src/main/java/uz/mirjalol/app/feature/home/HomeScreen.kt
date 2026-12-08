@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.FilledIconButton
@@ -54,7 +55,6 @@ import uz.mirjalol.core.ChatMessage
 fun HomeScreen(chatVm: ChatViewModel, onNavigate: (String) -> Unit) {
     val state by chatVm.state.collectAsStateWithLifecycle()
     var input by rememberSaveable { mutableStateOf("") }
-    var voiceHint by rememberSaveable { mutableStateOf(false) }
     val lastReply = state.messages.lastOrNull { it.author == ChatMessage.Author.ASSISTANT }?.text
 
     Column(
@@ -65,7 +65,8 @@ fun HomeScreen(chatVm: ChatViewModel, onNavigate: (String) -> Unit) {
         Spacer(Modifier.height(8.dp))
         val avatarFile by chatVm.avatar.collectAsStateWithLifecycle()
         val avatarStyle by chatVm.avatarStyle.collectAsStateWithLifecycle()
-        AvatarView(state.assistantState, avatarFile, avatarStyle, size = 300.dp)
+        val avatarState by chatVm.avatarState.collectAsStateWithLifecycle()
+        AvatarView(avatarState, avatarFile, avatarStyle, size = 300.dp)
         Text(
             lastReply ?: "Salom! Men shaxsiy yordamchingizman. Nima qilamiz?",
             style = MaterialTheme.typography.bodyLarge, color = MColors.Text, textAlign = TextAlign.Center,
@@ -73,17 +74,7 @@ fun HomeScreen(chatVm: ChatViewModel, onNavigate: (String) -> Unit) {
         )
         Spacer(Modifier.height(20.dp))
 
-        // Ovoz tugmasi: 3-bosqichgacha ishlamaydi va buni ochiq aytadi.
-        FilledIconButton(
-            onClick = { voiceHint = !voiceHint },
-            modifier = Modifier.size(72.dp),
-            shape = CircleShape,
-            colors = IconButtonDefaults.filledIconButtonColors(containerColor = MColors.Violet),
-        ) { Icon(Icons.Filled.Mic, "Ovozli muloqot", Modifier.size(32.dp)) }
-        if (voiceHint) {
-            Spacer(Modifier.height(8.dp))
-            Text("Ovozli muloqot 3-bosqichda qo'shiladi.", color = MColors.Warn, style = MaterialTheme.typography.bodyMedium)
-        }
+        MicButton(chatVm)
         Spacer(Modifier.height(16.dp))
 
         Row(Modifier.fillMaxWidth().widthIn(max = 600.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -127,5 +118,42 @@ private fun TileCard(t: Tile, modifier: Modifier, onClick: () -> Unit) {
         Spacer(Modifier.height(10.dp))
         Text(t.title, style = MaterialTheme.typography.titleMedium, color = MColors.Text)
         Text(t.subtitle, style = MaterialTheme.typography.bodyMedium, color = MColors.TextDim)
+    }
+}
+
+/** Mikrofon tugmasi: ruxsat so'raydi, tinglaydi, eshitilgan matnni yuboradi. */
+@Composable
+fun MicButton(chatVm: ChatViewModel, onHeard: () -> Unit = {}, big: Boolean = true) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val listening by chatVm.voice.listening.collectAsStateWithLifecycle()
+    val partial by chatVm.voice.partial.collectAsStateWithLifecycle()
+    val error by chatVm.voice.error.collectAsStateWithLifecycle()
+    val permission = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { granted -> if (granted) { chatVm.talk(); onHeard() } }
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        FilledIconButton(
+            onClick = {
+                val ok = androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) ==
+                    android.content.pm.PackageManager.PERMISSION_GRANTED
+                if (ok) { chatVm.talk(); if (!listening) onHeard() } else permission.launch(android.Manifest.permission.RECORD_AUDIO)
+            },
+            modifier = Modifier.size(if (big) 72.dp else 48.dp),
+            shape = CircleShape,
+            colors = IconButtonDefaults.filledIconButtonColors(containerColor = if (listening) MColors.Accent else MColors.Violet),
+        ) {
+            Icon(if (listening) Icons.Filled.Stop else Icons.Filled.Mic, if (listening) "To'xtatish" else "Gapirish", Modifier.size(if (big) 32.dp else 24.dp))
+        }
+        if (big) {
+            val hint = when {
+                listening -> partial.ifBlank { "Eshityapman…" }
+                error != null -> error
+                else -> null
+            }
+            hint?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(it, color = if (error != null && !listening) MColors.Warn else MColors.TextDim, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+            }
+        }
     }
 }

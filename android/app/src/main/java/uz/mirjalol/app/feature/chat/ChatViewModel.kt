@@ -6,6 +6,11 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import uz.mirjalol.app.voice.VoiceController
+import uz.mirjalol.core.AssistantState
 import kotlinx.coroutines.launch
 import uz.mirjalol.app.data.HttpAssistantApi
 import uz.mirjalol.app.data.ServerConfig
@@ -40,6 +45,32 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     private val session = ChatSession(buildEngine(_config.value))
     val state: StateFlow<ChatUiState> = session.state
 
+    // --- Ovoz (3-bosqich) ---
+    val voice = VoiceController(app)
+    private val _speakReplies = MutableStateFlow(brainPrefs.getBoolean("speak", true))
+    /** Javoblarni ovoz chiqarib o'qish. */
+    val speakReplies: StateFlow<Boolean> = _speakReplies.asStateFlow()
+    fun setSpeakReplies(on: Boolean) {
+        brainPrefs.edit().putBoolean("speak", on).apply()
+        _speakReplies.value = on
+        if (!on) voice.stopSpeaking()
+    }
+
+    /** Avatar holati: tinglayotgan/gapirayotgan ovoz holati suhbat holatidan ustun. */
+    val avatarState: StateFlow<AssistantState> = combine(session.state, voice.listening, voice.speaking) { st, listening, speaking ->
+        when {
+            listening -> AssistantState.LISTENING
+            speaking -> AssistantState.SPEAKING
+            else -> st.assistantState
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, AssistantState.IDLE)
+
+    /** Mikrofon tugmasi: eshitadi, matnni yuboradi, javobni (yoqilgan bo'lsa) o'qiydi. */
+    fun talk() {
+        if (voice.listening.value) { voice.stopListening(); return }
+        voice.listen { text -> send(text, speak = true) }
+    }
+
     private fun buildEngine(c: ServerConfig): AssistantEngine =
         if (_brainMode.value == BRAIN_PHONE) phoneBrain
         else FallbackAssistantEngine(
@@ -60,6 +91,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
+        voice.release()
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch { phoneBrain.close() }
     }
 
@@ -101,8 +133,14 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         _avatar.value = null
     }
 
-    fun send(text: String) {
-        viewModelScope.launch { session.send(text) }
+    fun send(text: String, speak: Boolean = false) {
+        viewModelScope.launch {
+            session.send(text)
+            if (speak && _speakReplies.value) {
+                session.state.value.messages.lastOrNull { it.author == uz.mirjalol.core.ChatMessage.Author.ASSISTANT }
+                    ?.let { voice.speak(it.text) }
+            }
+        }
     }
 
     fun clear() {

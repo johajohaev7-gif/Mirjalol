@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Internet: AI serveriga ulanish (2-bosqich). Mikrofon (3-bosqich) va kamera
-         (6-bosqich) ruxsatlari tegishli modul bilan, ish vaqtida so'raladi. -->
+    <!-- Internet: AI serveriga ulanish va modelni yuklab olish. Kamera (6-bosqich) keyin. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Mikrofon: faqat mikrofon tugmasi bosilganda so'raladi va ishlatiladi (3-bosqich, ovoz). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- Android 11+: tizimdagi nutq va TTS xizmatlarini topish uchun. -->
+    <queries>
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+    </queries>
 
     <application
         android:networkSecurityConfig="@xml/network_security_config"
