@@ -140,7 +140,7 @@ fun MicButton(chatVm: ChatViewModel, onHeard: () -> Unit = {}, big: Boolean = tr
             },
             modifier = Modifier.size(if (big) 72.dp else 48.dp),
             shape = CircleShape,
-            colors = IconButtonDefaults.filledIconButtonColors(containerColor = if (listening) MColors.Accent else MColors.Violet),
+            colors = IconButtonDefaults.filledIconButtonColors(containerColor = if (listening) MColors.Cyan else MColors.Violet),
         ) {
             Icon(if (listening) Icons.Filled.Stop else Icons.Filled.Mic, if (listening) "To'xtatish" else "Gapirish", Modifier.size(if (big) 32.dp else 24.dp))
         }
