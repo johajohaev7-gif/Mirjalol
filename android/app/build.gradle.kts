@@ -12,8 +12,8 @@ android {
         applicationId = "uz.mirjalol.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 13
-        versionName = "0.8.1-screen"
+        versionCode = 14
+        versionName = "0.9.0-live"
         // Server manzili va qurilma tokeni ilovaning Sozlamalar ekranida kiritiladi.
         // AI (Claude) API kaliti faqat serverda turadi va ilovaga hech qachon tushmaydi.
     }
@@ -70,6 +70,9 @@ dependencies {
     implementation(libs.camerax.camera2)
     implementation(libs.camerax.lifecycle)
     implementation(libs.camerax.view)
+    implementation(libs.mlkit.labeling)
+    implementation(libs.mlkit.face)
+    implementation(libs.mlkit.text)
     debugImplementation(libs.androidx.ui.tooling)
 
     testImplementation(libs.junit)

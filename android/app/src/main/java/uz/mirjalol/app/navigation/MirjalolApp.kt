@@ -55,6 +55,16 @@ fun MirjalolApp() {
         }
     }
 
+    // "Mirjalol, ..." fonda aytilganda: kerakli sahifani ochib, savolni yuboradi.
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        uz.mirjalol.app.AppRequests.pending.collect { r ->
+            if (r == null) return@collect
+            go(r.route)
+            r.ask?.let { chatVm.send(it, speak = true) }
+            uz.mirjalol.app.AppRequests.pending.value = null
+        }
+    }
+
     Box(Modifier.fillMaxSize().background(MColors.Background)) {
         if (wide) {
             Row(Modifier.fillMaxSize().safeDrawingPadding()) {

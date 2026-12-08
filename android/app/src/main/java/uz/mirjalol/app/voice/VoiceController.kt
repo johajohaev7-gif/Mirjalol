@@ -19,7 +19,7 @@ import java.util.Locale
  * O'zbek ovozi (TTS) ko'p telefonlarda yo'q: unda turkcha ovoz o'zbekcha matnni o'qiydi
  * (talaffuzi o'xshash, lekin mukammal emas) va bu Sozlamalarda ochiq ko'rsatiladi.
  */
-class VoiceController(private val ctx: Context) {
+class VoiceController(private val ctx: Context, private val reportBusy: Boolean = true) {
     private val _listening = MutableStateFlow(false)
     val listening: StateFlow<Boolean> = _listening.asStateFlow()
     private val _speaking = MutableStateFlow(false)
@@ -33,6 +33,12 @@ class VoiceController(private val ctx: Context) {
     val ttsInfo: StateFlow<String> = _ttsInfo.asStateFlow()
 
     private var recognizer: SpeechRecognizer? = null
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+
+    private fun setListening(v: Boolean) { _listening.value = v; updateBusy() }
+    private fun setSpeaking(v: Boolean) { _speaking.value = v; updateBusy() }
+    /** Fondagi "Doim tinglash" bilan mikrofon talashmasligi uchun. */
+    private fun updateBusy() { if (reportBusy) WakeService.appBusy.value = _listening.value || _speaking.value }
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var uzbekVoice = false
@@ -54,11 +60,11 @@ class VoiceController(private val ctx: Context) {
                 _ttsInfo.value = "O'zbek ovozi"
             }
             t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(id: String?) { _speaking.value = true }
-                override fun onDone(id: String?) { _speaking.value = false }
+                override fun onStart(id: String?) { setSpeaking(true) }
+                override fun onDone(id: String?) { setSpeaking(false) }
                 @Deprecated("API 21")
-                override fun onError(id: String?) { _speaking.value = false }
-                override fun onError(id: String?, code: Int) { _speaking.value = false }
+                override fun onError(id: String?) { setSpeaking(false) }
+                override fun onError(id: String?, code: Int) { setSpeaking(false) }
             })
             ttsReady = true
         }
@@ -78,23 +84,23 @@ class VoiceController(private val ctx: Context) {
         val r = SpeechRecognizer.createSpeechRecognizer(ctx)
         recognizer = r
         r.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) { _listening.value = true; _partial.value = "" }
+            override fun onReadyForSpeech(params: Bundle?) { setListening(true); _partial.value = "" }
             override fun onBeginningOfSpeech() = Unit
             override fun onRmsChanged(rmsdB: Float) = Unit
             override fun onBufferReceived(buffer: ByteArray?) = Unit
-            override fun onEndOfSpeech() { _listening.value = false }
+            override fun onEndOfSpeech() { setListening(false) }
             override fun onEvent(eventType: Int, params: Bundle?) = Unit
             override fun onPartialResults(partialResults: Bundle?) {
                 partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { _partial.value = it }
             }
             override fun onResults(results: Bundle?) {
-                _listening.value = false
+                setListening(false)
                 val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
                 _partial.value = ""
                 if (text.isNotBlank()) onResult(text) else _error.value = "Hech narsa eshitilmadi"
             }
             override fun onError(error: Int) {
-                _listening.value = false
+                setListening(false)
                 _error.value = errorText(error)
             }
         })
@@ -103,13 +109,15 @@ class VoiceController(private val ctx: Context) {
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "uz-UZ")
             .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-        _listening.value = true
-        r.startListening(intent)
+        setListening(true)
+        // Fondagi tinglash mikrofonni bo'shatishi uchun biroz kutamiz.
+        if (WakeService.running.value) main.postDelayed({ runCatching { r.startListening(intent) } }, 400)
+        else r.startListening(intent)
     }
 
     fun stopListening() {
         recognizer?.stopListening()
-        _listening.value = false
+        setListening(false)
     }
 
     fun speak(text: String) {
@@ -121,7 +129,7 @@ class VoiceController(private val ctx: Context) {
 
     fun stopSpeaking() {
         tts?.stop()
-        _speaking.value = false
+        setSpeaking(false)
     }
 
     fun release() {

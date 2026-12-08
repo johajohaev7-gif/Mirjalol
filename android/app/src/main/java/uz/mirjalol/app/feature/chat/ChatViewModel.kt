@@ -45,20 +45,18 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     private val session = ChatSession(buildEngine(_config.value))
     val state: StateFlow<ChatUiState> = session.state
 
-    /** Ekranni boshqarish (Accessibility xizmati orqali). */
-    val screen = uz.mirjalol.app.screen.ScreenAgent(app)
+    /** Buyruqlar (ekranni boshqarish va telefon amallari), AI'siz bajariladi. */
+    val commands = uz.mirjalol.app.screen.CommandRunner(app).apply {
+        onLook = { uz.mirjalol.app.AppRequests.open(uz.mirjalol.app.navigation.Routes.EYE) }
+    }
+    val screen get() = commands.screen
 
     init {
         session.interceptor = { text, history, onPartial ->
-            when (val cmd = uz.mirjalol.app.screen.ScreenCommandParser.parse(text)) {
+            when (val out = commands.run(text)) {
                 null -> null
-                is uz.mirjalol.app.screen.ScreenCommand.OpenApp -> screen.openApp(cmd.name)
-                is uz.mirjalol.app.screen.ScreenCommand.TelegramSend -> screen.telegramSend(cmd.contact, cmd.message)
-                uz.mirjalol.app.screen.ScreenCommand.Back -> screen.back()
-                uz.mirjalol.app.screen.ScreenCommand.Home -> screen.home()
-                is uz.mirjalol.app.screen.ScreenCommand.Scroll -> screen.scroll(cmd.down)
-                is uz.mirjalol.app.screen.ScreenCommand.Tap -> screen.tap(cmd.label)
-                uz.mirjalol.app.screen.ScreenCommand.ReadScreen -> {
+                is uz.mirjalol.app.screen.CommandRunner.Outcome.Done -> out.text
+                uz.mirjalol.app.screen.CommandRunner.Outcome.NeedsAiScreen -> {
                     val seen = screen.readScreen()
                     when {
                         !screen.enabled() -> screen.notEnabledText()

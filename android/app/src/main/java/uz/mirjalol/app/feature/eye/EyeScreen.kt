@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
@@ -72,6 +73,21 @@ fun EyeScreen(vm: ChatViewModel) {
     var answer by remember { mutableStateOf<String?>(null) }
     val previewView = remember { PreviewView(ctx).apply { scaleType = PreviewView.ScaleType.FILL_CENTER } }
     val listening by vm.voice.listening.collectAsStateWithLifecycle()
+    val live = remember { LiveEye() }
+    val seen by live.seen.collectAsStateWithLifecycle()
+    val analysisExecutor = remember { java.util.concurrent.Executors.newSingleThreadExecutor() }
+    DisposableEffect(Unit) { onDispose { live.close(); analysisExecutor.shutdown() } }
+
+    // "Mirjalol, nima ko'ryapsan?" kabi chaqiruvda kamera o'zi yonadi.
+    val autoLook by uz.mirjalol.app.AppRequests.eyeAuto.collectAsStateWithLifecycle()
+    LaunchedEffect(autoLook, granted) {
+        if (autoLook && granted) {
+            on = true; watch = true
+            delay(2500)
+            vm.voice.speak("Ko'ryapman: ${live.seen.value.summary()}.")
+            uz.mirjalol.app.AppRequests.eyeAuto.value = false
+        }
+    }
 
     // Kamera faqat "on" bo'lganda bog'lanadi; ekrandan chiqilganda o'chadi.
     DisposableEffect(on, front, granted) {
@@ -82,9 +98,12 @@ fun EyeScreen(vm: ChatViewModel) {
                 provider = future.get()
                 val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
                 val selector = if (front) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
+                val analysis = ImageAnalysis.Builder()
+                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                    .build().also { it.setAnalyzer(analysisExecutor, live) }
                 runCatching {
                     provider?.unbindAll()
-                    provider?.bindToLifecycle(lifecycle, selector, preview)
+                    provider?.bindToLifecycle(lifecycle, selector, preview, analysis)
                 }.onFailure { answer = "Kamerani ochib bo'lmadi: ${it.message}" }
             }, ContextCompat.getMainExecutor(ctx))
         }
@@ -95,11 +114,14 @@ fun EyeScreen(vm: ChatViewModel) {
         if (busy) return
         val bmp = previewView.bitmap ?: run { answer = "Kadr hali tayyor emas"; return }
         busy = true
-        answer = "Qarayapman…"
+        // Darhol tezkor ko'z natijasini aytamiz, batafsil javob keyin keladi.
+        val quick = "Hozir ko'ryapman: ${live.seen.value.summary()}."
+        answer = "$quick\nBatafsil qarayapman…"
+        vm.speakIfEnabled(quick)
         val file = withContext(Dispatchers.IO) { saveScaled(bmp, File(ctx.cacheDir, "eye.jpg")) }
         try {
-            val text = vm.see(file, question) { partial -> answer = partial }
-            answer = text
+            val text = vm.see(file, question) { partial -> answer = "$quick\n\n$partial" }
+            answer = "$quick\n\n$text"
             vm.speakIfEnabled(text)
         } finally {
             file.delete()
@@ -107,10 +129,26 @@ fun EyeScreen(vm: ChatViewModel) {
         }
     }
 
+    // Jonli kuzatish: o'zgarish bo'lsa darhol aytadi (ko'pi bilan 4 soniyada bir marta).
     LaunchedEffect(watch, on) {
-        while (watch && on) {
-            look("Hozir nimani ko'ryapsan? Bir-ikki gapda ayt.")
-            delay(20_000)
+        if (!(watch && on)) return@LaunchedEffect
+        var prev = LiveSeen()
+        var lastSpoke = 0L
+        var greeted = false
+        live.seen.collect { now ->
+            val t = System.currentTimeMillis()
+            if (t - lastSpoke < 4000 || busy) return@collect
+            val newLabels = now.labels.filter { it !in prev.labels }
+            val say = when {
+                now.faces > 0 && prev.faces == 0 -> if (greeted) "Yana ko'rindingiz." else "Sizni ko'ryapman.".also { greeted = true }
+                now.faces == 0 && prev.faces > 0 -> "Ko'rinmay qoldingiz."
+                now.smiling && !prev.smiling -> "Jilmaydingiz!"
+                newLabels.isNotEmpty() && now.faces == prev.faces -> "${newLabels.first().replaceFirstChar { it.uppercase() }} ko'rinyapti."
+                now.text.length > 3 && now.text != prev.text && prev.text.isBlank() -> "Yozuv ko'ryapman: ${now.text.take(60)}"
+                else -> null
+            }
+            prev = now
+            if (say != null) { lastSpoke = t; vm.voice.speak(say) }
         }
     }
 
@@ -135,6 +173,11 @@ fun EyeScreen(vm: ChatViewModel) {
                 factory = { previewView },
                 modifier = Modifier.fillMaxWidth().aspectRatio(3f / 4f).clip(RoundedCornerShape(20.dp)),
             )
+            GlassCard(Modifier.fillMaxWidth()) {
+                Text("Hozir ko'ryapman (real vaqt)", style = MaterialTheme.typography.labelMedium, color = MColors.TextDim)
+                Text(seen.summary(), color = MColors.Text, style = MaterialTheme.typography.bodyLarge)
+                Text("%.0f kadr/soniya · internetsiz".format(seen.fps), style = MaterialTheme.typography.labelSmall, color = MColors.TextDim)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(enabled = !busy, onClick = { scope.launch { look("Nimani ko'ryapsan? Qisqa tasvirla.") } }) { Text("Nima ko'ryapsan?") }
                 Button(enabled = !busy && !listening, onClick = {
@@ -143,7 +186,7 @@ fun EyeScreen(vm: ChatViewModel) {
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(checked = watch, onCheckedChange = { watch = it })
-                Text("  Kuzatish: har 20 soniyada aytib turadi", color = MColors.Text, style = MaterialTheme.typography.bodyMedium)
+                Text("  Jonli kuzatish: o'zgarishni darhol aytadi", color = MColors.Text, style = MaterialTheme.typography.bodyMedium)
             }
         }
         answer?.let {
@@ -155,9 +198,9 @@ fun EyeScreen(vm: ChatViewModel) {
     }
 }
 
-/** Kadrni 768 px gacha kichraytirib JPEG qiladi: AI tezroq ishlaydi. */
+/** Kadrni 512 px gacha kichraytirib JPEG qiladi: AI tezroq ishlaydi. */
 private fun saveScaled(src: Bitmap, out: File): File {
-    val max = 768f
+    val max = 512f
     val k = minOf(1f, max / maxOf(src.width, src.height))
     val bmp = if (k < 1f) Bitmap.createScaledBitmap(src, (src.width * k).toInt(), (src.height * k).toInt(), true) else src
     out.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 85, it) }

@@ -98,6 +98,7 @@ fun SettingsScreen(vm: ChatViewModel) {
 
         BrainCard(vm)
         VoiceCard(vm)
+        WakeCard()
         ScreenControlCard()
 
         if (brain == BRAIN_SERVER) ServerCard(vm)
@@ -344,5 +345,42 @@ private fun ScreenControlCard() {
         TextButton(onClick = {
             ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
         }) { Text(if (on) "Sozlamalarni ochish" else "Yoqish") }
+    }
+}
+
+@Composable
+private fun WakeCard() {
+    val ctx = LocalContext.current
+    val running by uz.mirjalol.app.voice.WakeService.running.collectAsStateWithLifecycle()
+    val heard by uz.mirjalol.app.voice.WakeService.lastHeard.collectAsStateWithLifecycle()
+    val perms = buildList {
+        add(android.Manifest.permission.RECORD_AUDIO)
+        if (android.os.Build.VERSION.SDK_INT >= 33) add(android.Manifest.permission.POST_NOTIFICATIONS)
+    }.toTypedArray()
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
+        if (res[android.Manifest.permission.RECORD_AUDIO] == true) uz.mirjalol.app.voice.WakeService.start(ctx)
+    }
+    GlassCard(Modifier.fillMaxWidth()) {
+        Text("Doim tinglash (\"Mirjalol\")", style = MaterialTheme.typography.titleMedium, color = MColors.Text)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.Switch(checked = running, onCheckedChange = { on ->
+                if (on) ask.launch(perms) else uz.mirjalol.app.voice.WakeService.stop(ctx)
+            })
+            Text(if (running) "  Yoqilgan" else "  O'chiq", color = MColors.Text)
+        }
+        Text(
+            "Ilova yopiq bo'lsa ham \"Mirjalol, fonarni yoq\" yoki \"Mirjalol, nima ko'ryapsan?\" deng. Faqat \"Mirjalol\" desangiz, \"Labbay?\" deb keyingi gapingizni kutadi.",
+            style = MaterialTheme.typography.bodyMedium, color = MColors.Text,
+        )
+        Text(
+            "Tepada doimiy bildirishnoma turadi (Android talabi). O'zbekcha nutqni aniqlash uchun internet kerak, batareya ko'proq sarflanadi. \"Mirjalol\" so'zisiz gaplar e'tiborsiz qoldiriladi va saqlanmaydi. Telefon qayta yoqilgandan keyin Mirjalol'ni bir marta oching.",
+            style = MaterialTheme.typography.labelSmall, color = MColors.TextDim,
+        )
+        if (heard.isNotBlank()) Text("Oxirgi eshitilgan: \"$heard\"", style = MaterialTheme.typography.labelSmall, color = MColors.TextDim)
+        TextButton(onClick = {
+            runCatching {
+                ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }) { Text("Batareya cheklovini o'chirish (Mirjalol → Cheklovsiz)") }
     }
 }
