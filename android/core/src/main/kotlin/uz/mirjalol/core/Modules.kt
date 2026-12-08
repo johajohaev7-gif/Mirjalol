@@ -18,6 +18,7 @@ object ModuleRegistry {
         AssistantModule("avatar", "3D avatar", "Animatsiyali avatar, lab sinxroni", 4, ModuleStatus.PLANNED),
         AssistantModule("offline", "Offline rejim", "Mahalliy baza, oddiy buyruqlar, sinxron navbati", 5, ModuleStatus.PARTIAL),
         AssistantModule("vision", "Ko'z (kamera)", "Kamera orqali ko'rish: telefondagi AI rasmni tasvirlaydi va savolga javob beradi", 6, ModuleStatus.PARTIAL),
+        AssistantModule("screen", "Ekranni boshqarish", "Ilovalarni ochish, ekranni o'qish, Telegram'da xabar yozish (yuborishdan oldin tasdiq so'raydi)", 6, ModuleStatus.PARTIAL),
         AssistantModule("finance", "Moliya", "Daromad, xarajat, budjet, hisobotlar", 7, ModuleStatus.PLANNED),
         AssistantModule("trading", "Trading", "Bozor tahlili, backtest, demo savdo", 7, ModuleStatus.PLANNED),
         AssistantModule("shop", "Shopify va Marketplace", "Mahsulot, buyurtma, ombor, statistika", 8, ModuleStatus.PLANNED),

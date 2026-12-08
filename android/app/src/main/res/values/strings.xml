@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Mirjalol 2.0</string>
+    <string name="accessibility_description">Mirjalol sizning ovozli yoki yozma buyrug\u2018ingiz bilan ilovalarni ochadi, ekrandagi matnni o\u2018qiydi va siz tasdiqlaganingizdan keyin xabar yuboradi. Ma\u2019lumotlar telefondan chiqmaydi.</string>
 </resources>

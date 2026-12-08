@@ -21,6 +21,12 @@ class ChatSession(
     var engine: AssistantEngine,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
+    /**
+     * Ixtiyoriy: telefon buyruqlari (masalan "Telegram'da ... ga yoz") shu yerda ushlanadi.
+     * null qaytarsa, matn odatdagidek AI'ga boradi.
+     */
+    var interceptor: (suspend (text: String, history: List<ChatMessage>, onPartial: (String) -> Unit) -> String?)? = null
+
     private val _state = MutableStateFlow(ChatUiState())
     val state: StateFlow<ChatUiState> = _state.asStateFlow()
     private var nextId = 1L
@@ -48,7 +54,8 @@ class ChatSession(
             }
         }
         val (reply, source) = try {
-            engine.replyStreaming(trimmed, history, onPartial).let { it.text to it.source }
+            interceptor?.invoke(trimmed, history, onPartial)?.let { it to null }
+                ?: engine.replyStreaming(trimmed, history, onPartial).let { it.text to it.source }
         } catch (e: Exception) {
             "Xatolik yuz berdi: ${e.message ?: "noma'lum"}. Qayta urinib ko'ring." to null
         }

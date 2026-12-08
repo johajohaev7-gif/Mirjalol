@@ -98,6 +98,7 @@ fun SettingsScreen(vm: ChatViewModel) {
 
         BrainCard(vm)
         VoiceCard(vm)
+        ScreenControlCard()
 
         if (brain == BRAIN_SERVER) ServerCard(vm)
 
@@ -318,5 +319,30 @@ private fun VoiceCard(vm: ChatViewModel) {
             style = MaterialTheme.typography.labelSmall, color = MColors.TextDim,
         )
         TextButton(onClick = { vm.voice.speak("Salom! Men Mirjalolman. Ovozim shunday eshitiladi.") }) { Text("Ovozni sinash") }
+    }
+}
+
+@Composable
+private fun ScreenControlCard() {
+    val ctx = LocalContext.current
+    val on by uz.mirjalol.app.screen.MirjalolAccessibilityService.running.collectAsStateWithLifecycle()
+    GlassCard(Modifier.fillMaxWidth()) {
+        Text("Ekranni boshqarish", style = MaterialTheme.typography.titleMedium, color = MColors.Text)
+        Text(
+            if (on) "Yoqilgan. Masalan: \"Telegramda Ali ga salom deb yoz\", \"YouTube ni och\", \"Ekranda nima bor?\""
+            else "Yoqilmagan. \"Yoqish\" ni bosing → O'rnatilgan ilovalar → Mirjalol → yoqing.",
+            style = MaterialTheme.typography.bodyMedium, color = if (on) MColors.Text else MColors.Warn,
+        )
+        Text(
+            "Agar Android \"Cheklangan sozlama\" desa: Sozlamalar → Ilovalar → Mirjalol → ⋮ (yuqori o'ng) → \"Cheklangan sozlamalarga ruxsat berish\", keyin qayta urining.",
+            style = MaterialTheme.typography.labelSmall, color = MColors.TextDim,
+        )
+        Text(
+            "Xabar har doim siz \"Yuborish\" ni bosgandan keyingina jo'natiladi. Ekran matni telefondan chiqmaydi.",
+            style = MaterialTheme.typography.labelSmall, color = MColors.TextDim,
+        )
+        TextButton(onClick = {
+            ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        }) { Text(if (on) "Sozlamalarni ochish" else "Yoqish") }
     }
 }

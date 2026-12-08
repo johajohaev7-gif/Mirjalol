@@ -45,6 +45,30 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     private val session = ChatSession(buildEngine(_config.value))
     val state: StateFlow<ChatUiState> = session.state
 
+    /** Ekranni boshqarish (Accessibility xizmati orqali). */
+    val screen = uz.mirjalol.app.screen.ScreenAgent(app)
+
+    init {
+        session.interceptor = { text, history, onPartial ->
+            when (val cmd = uz.mirjalol.app.screen.ScreenCommandParser.parse(text)) {
+                null -> null
+                is uz.mirjalol.app.screen.ScreenCommand.OpenApp -> screen.openApp(cmd.name)
+                is uz.mirjalol.app.screen.ScreenCommand.TelegramSend -> screen.telegramSend(cmd.contact, cmd.message)
+                uz.mirjalol.app.screen.ScreenCommand.ReadScreen -> {
+                    val seen = screen.readScreen()
+                    when {
+                        !screen.enabled() -> screen.notEnabledText()
+                        seen == null || seen.lines.isEmpty() -> "Hozircha boshqa ilova ekranini ko'rmadim. Avval kerakli ilovani ochib, keyin Mirjalol'ga qayting."
+                        else -> session.engine.replyStreaming(
+                            "Telefon ekranida (${seen.packageName}) quyidagi matnlar bor:\n${seen.asPrompt()}\n\nShu ekranda nima borligini o'zbekcha qisqa tushuntir.",
+                            history, onPartial,
+                        ).text
+                    }
+                }
+            }
+        }
+    }
+
     // --- Ovoz (3-bosqich) ---
     val voice = VoiceController(app)
     private val _speakReplies = MutableStateFlow(brainPrefs.getBoolean("speak", true))
