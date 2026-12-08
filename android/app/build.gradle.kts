@@ -13,7 +13,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 12
-        versionName = "0.8.0-screen"
+        versionName = "0.8.0-diag2"
         // Server manzili va qurilma tokeni ilovaning Sozlamalar ekranida kiritiladi.
         // AI (Claude) API kaliti faqat serverda turadi va ilovaga hech qachon tushmaydi.
     }
