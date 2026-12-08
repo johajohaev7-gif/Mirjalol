@@ -36,18 +36,5 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <!-- Ekranni ko'rish va boshqarish: faqat foydalanuvchi Maxsus imkoniyatlarda o'zi yoqsa ishlaydi. -->
-        <service
-            android:name=".screen.MirjalolAccessibilityService"
-            android:exported="false"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/mirjalol_accessibility" />
-        </service>
     </application>
 </manifest>
