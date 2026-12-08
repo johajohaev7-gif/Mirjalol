@@ -124,6 +124,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
+        uz.mirjalol.app.voice.TalkService.stop(getApplication())
         voice.release()
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch { phoneBrain.close() }
     }
@@ -179,6 +180,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         voice.stopListening(); voice.stopSpeaking()
         voice.holdBusy = false
         _talk.value = Talk.OFF
+        uz.mirjalol.app.voice.TalkService.stop(getApplication())
     }
 
     /** Mirjalol gapirayotganda bosilsa: gapini to'xtatib, darhol sizni tinglaydi. */
@@ -188,6 +190,9 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun startConversation() {
         voice.holdBusy = true
+        // Fonda ham davom etishi uchun (ilovadan chiqilsa yoki ekran o'chsa).
+        uz.mirjalol.app.voice.TalkService.onStopRequested = { viewModelScope.launch { stopConversation() } }
+        uz.mirjalol.app.voice.TalkService.start(getApplication())
         talkJob = viewModelScope.launch {
             var silent = 0
             try {
@@ -212,6 +217,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 voice.holdBusy = false
                 _talk.value = Talk.OFF
                 talkJob = null
+                uz.mirjalol.app.voice.TalkService.stop(getApplication())
             }
         }
     }
