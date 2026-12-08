@@ -60,9 +60,12 @@ fun ChatScreen(vm: ChatViewModel) {
             Column(Modifier.weight(1f)) {
                 Text("Mirjalol", style = MaterialTheme.typography.titleMedium, color = MColors.Text)
                 val config by vm.config.collectAsStateWithLifecycle()
+                val brain by vm.brainMode.collectAsStateWithLifecycle()
                 Text(
                     when {
                         state.assistantState == AssistantState.THINKING -> "o'ylayapti…"
+                        brain == BRAIN_PHONE && state.lastReplySource == ReplySource.OFFLINE_RULES -> "Model yuklanmagan · offline"
+                        brain == BRAIN_PHONE -> "AI · telefonda, internetsiz"
                         !config.isComplete -> "Offline rejim · server ulanmagan"
                         state.lastReplySource == ReplySource.OFFLINE_RULES -> "Server javob bermadi · offline"
                         else -> "AI · server orqali"

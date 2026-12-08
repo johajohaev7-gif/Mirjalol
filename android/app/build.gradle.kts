@@ -12,8 +12,8 @@ android {
         applicationId = "uz.mirjalol.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.4.4"
+        versionCode = 9
+        versionName = "0.5.0-ondevice"
         // Server manzili va qurilma tokeni ilovaning Sozlamalar ekranida kiritiladi.
         // AI (Claude) API kaliti faqat serverda turadi va ilovaga hech qachon tushmaydi.
     }
@@ -67,6 +67,7 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     // 3D avatar: Google Filament (glTF/GLB, morph target orqali lab harakati)
     implementation(libs.androidx.webkit)
+    implementation(libs.litertlm.android)
     debugImplementation(libs.androidx.ui.tooling)
 
     testImplementation(libs.junit)

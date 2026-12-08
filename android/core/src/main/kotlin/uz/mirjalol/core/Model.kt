@@ -14,7 +14,7 @@ data class ChatMessage(
 enum class AssistantState { IDLE, LISTENING, THINKING, SPEAKING }
 
 /** Javob qayerdan kelgani. UI foydalanuvchiga halol ko'rsatadi. */
-enum class ReplySource { OFFLINE_RULES, CLOUD_AI }
+enum class ReplySource { OFFLINE_RULES, CLOUD_AI, ON_DEVICE }
 
 data class AssistantReply(
     val text: String,

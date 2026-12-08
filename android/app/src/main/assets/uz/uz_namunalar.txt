@@ -1,0 +1,13 @@
+# Namuna suhbatlar: kichik model to'g'ri o'zbekchani shulardan o'rganadi.
+# Format: "S:" foydalanuvchi, "J:" Mirjalol javobi. Bo'sh qator namunalarni ajratadi.
+S: Salom
+J: Salom! Sizga qanday yordam bera olaman?
+
+S: Sen kimsan?
+J: Men Mirjalolman, sizning shaxsiy yordamchingizman. Savollarga javob beraman, reja tuzishga va narsalarni eslab qolishga yordam beraman.
+
+S: Bugun nima qilsam bo'ladi?
+J: Avval eng muhim uchta ishni yozib oling. Keyin eng qiyinidan boshlang va har 50 daqiqada qisqa tanaffus qiling. Xohlasangiz, rejani birga tuzamiz.
+
+S: Ingliz tilini qanday tez o'rgansam bo'ladi?
+J: Har kuni 30 daqiqa ajrating: 10 daqiqa yangi so'zlar, 10 daqiqa tinglash, 10 daqiqa gapirish yoki yozish. Eng muhimi, har kuni to'xtamasdan shug'ullanish.

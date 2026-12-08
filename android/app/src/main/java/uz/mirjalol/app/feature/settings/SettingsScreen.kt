@@ -36,6 +36,15 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import uz.mirjalol.app.BuildConfig
+import uz.mirjalol.app.feature.chat.BRAIN_PHONE
+import uz.mirjalol.app.feature.chat.BRAIN_SERVER
+import uz.mirjalol.app.ondevice.LocalModel
+import uz.mirjalol.app.ondevice.ModelCatalog
+import uz.mirjalol.app.ondevice.ModelStatus
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.RadioButton
 import uz.mirjalol.app.avatar.AVATAR_FUTURISTIC
 import uz.mirjalol.app.avatar.AVATAR_PERSONAL
 import uz.mirjalol.app.data.ServerConfig
@@ -85,7 +94,11 @@ fun SettingsScreen(vm: ChatViewModel) {
             Text("Ro'yxat 3-bosqichda 30 tilgacha kengaytiriladi.", style = MaterialTheme.typography.labelSmall, color = MColors.TextDim)
         }
 
-        ServerCard(vm)
+        val brain by vm.brainMode.collectAsStateWithLifecycle()
+
+        BrainCard(vm)
+
+        if (brain == BRAIN_SERVER) ServerCard(vm)
 
         AvatarCard(vm)
         CrashCard()
@@ -221,4 +234,68 @@ private fun CrashCard() {
             TextButton(onClick = { uz.mirjalol.app.CrashLog.clear(ctx); log = null }) { Text("Tozalash") }
         }
     }
+}
+
+@Composable
+private fun BrainCard(vm: ChatViewModel) {
+    val mode by vm.brainMode.collectAsStateWithLifecycle()
+    val selected by vm.model.collectAsStateWithLifecycle()
+    GlassCard(Modifier.fillMaxWidth()) {
+        Text("AI miyasi", style = MaterialTheme.typography.titleMedium, color = MColors.Text)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = mode == BRAIN_PHONE, onClick = { vm.setBrainMode(BRAIN_PHONE) }, label = { Text("Telefonda (internetsiz)") })
+            FilterChip(selected = mode == BRAIN_SERVER, onClick = { vm.setBrainMode(BRAIN_SERVER) }, label = { Text("Kompyuter serveri") })
+        }
+        if (mode != BRAIN_PHONE) {
+            Text("Javoblarni kompyuterdagi server beradi (pastdagi sozlamalar).", style = MaterialTheme.typography.bodyMedium, color = MColors.TextDim)
+            return@GlassCard
+        }
+        Text(
+            "AI to'liq telefoningizda ishlaydi: internet va kompyuter kerak emas. Model bir marta yuklab olinadi.",
+            style = MaterialTheme.typography.bodyMedium, color = MColors.TextDim,
+        )
+        Spacer(Modifier.height(8.dp))
+        for (m in ModelCatalog.all) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(selected = m.id == selected.id, onClick = { vm.selectModel(m) })
+                Column {
+                    Text(m.title, style = MaterialTheme.typography.bodyMedium, color = MColors.Text)
+                    Text(m.note, style = MaterialTheme.typography.labelSmall, color = MColors.TextDim)
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        ModelDownloadRow(vm, selected)
+    }
+}
+
+@Composable
+private fun ModelDownloadRow(vm: ChatViewModel, m: LocalModel) {
+    val status by remember(m.id) { vm.models.watch(m) }.collectAsStateWithLifecycle(initialValue = vm.models.status(m))
+    var wifiOnly by remember { mutableStateOf(true) }
+    var error by remember(m.id) { mutableStateOf<String?>(null) }
+    fun gb(b: Long) = "%.2f GB".format(b / 1_000_000_000.0)
+    when (val st = status) {
+        ModelStatus.Ready -> {
+            Text("✓ Model tayyor. Chatda yozing: javobni telefon o'zi beradi.", style = MaterialTheme.typography.bodyMedium, color = MColors.Good)
+            TextButton(onClick = { vm.models.cancelOrDelete(m) }) { Text("Modelni o'chirish (${gb(m.approxBytes)} bo'shaydi)") }
+        }
+        is ModelStatus.Downloading -> {
+            val p = if (st.total > 0) st.bytes.toFloat() / st.total else 0f
+            LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
+            Text("Yuklanmoqda: ${gb(st.bytes)} / ${gb(st.total)} (${(p * 100).toInt()}%)", style = MaterialTheme.typography.labelSmall, color = MColors.TextDim)
+            Text("Ilovani yopsangiz ham yuklash davom etadi.", style = MaterialTheme.typography.labelSmall, color = MColors.TextDim)
+            TextButton(onClick = { vm.models.cancelOrDelete(m) }) { Text("Bekor qilish") }
+        }
+        else -> {
+            if (st is ModelStatus.Failed) Text("Xato: ${st.reason}", style = MaterialTheme.typography.bodyMedium, color = MColors.Warn)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = wifiOnly, onCheckedChange = { wifiOnly = it })
+                Text("Faqat Wi-Fi orqali", style = MaterialTheme.typography.bodyMedium, color = MColors.Text)
+            }
+            Button(onClick = { error = vm.models.start(m, wifiOnly) }) { Text("Yuklab olish (${gb(m.approxBytes)})") }
+            Text("Telefonda bo'sh joy: ${gb(vm.models.freeBytes())}", style = MaterialTheme.typography.labelSmall, color = MColors.TextDim)
+        }
+    }
+    error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MColors.Warn) }
 }

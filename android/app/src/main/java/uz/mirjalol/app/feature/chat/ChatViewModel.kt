@@ -10,7 +10,12 @@ import kotlinx.coroutines.launch
 import uz.mirjalol.app.data.HttpAssistantApi
 import uz.mirjalol.app.data.ServerConfig
 import uz.mirjalol.app.data.ServerConfigStore
+import uz.mirjalol.app.ondevice.LocalModel
+import uz.mirjalol.app.ondevice.ModelCatalog
+import uz.mirjalol.app.ondevice.ModelManager
+import uz.mirjalol.app.ondevice.PhoneBrain
 import uz.mirjalol.core.ApiException
+import uz.mirjalol.core.AssistantEngine
 import uz.mirjalol.core.ChatSession
 import uz.mirjalol.core.ChatUiState
 import uz.mirjalol.core.CloudAssistantEngine
@@ -23,13 +28,40 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     private val _config = MutableStateFlow(store.load())
     val config: StateFlow<ServerConfig> = _config.asStateFlow()
 
+    // --- AI miyasi: telefonda (internetsiz) yoki kompyuterdagi server ---
+    private val brainPrefs = app.getSharedPreferences("mirjalol_brain", android.content.Context.MODE_PRIVATE)
+    val models = ModelManager(app)
+    private val _brainMode = MutableStateFlow(brainPrefs.getString("mode", BRAIN_PHONE)!!)
+    val brainMode: StateFlow<String> = _brainMode.asStateFlow()
+    private val _model = MutableStateFlow(ModelCatalog.byId(brainPrefs.getString("model", null)) ?: ModelCatalog.GEMMA_4_E2B)
+    val model: StateFlow<LocalModel> = _model.asStateFlow()
+    private val phoneBrain = PhoneBrain(app, models) { _model.value }
+
     private val session = ChatSession(buildEngine(_config.value))
     val state: StateFlow<ChatUiState> = session.state
 
-    private fun buildEngine(c: ServerConfig) = FallbackAssistantEngine(
-        cloud = if (c.isComplete) CloudAssistantEngine(HttpAssistantApi(c)) else null,
-        offline = OfflineCommandEngine(),
-    )
+    private fun buildEngine(c: ServerConfig): AssistantEngine =
+        if (_brainMode.value == BRAIN_PHONE) phoneBrain
+        else FallbackAssistantEngine(
+            cloud = if (c.isComplete) CloudAssistantEngine(HttpAssistantApi(c)) else null,
+            offline = OfflineCommandEngine(),
+        )
+
+    fun setBrainMode(mode: String) {
+        brainPrefs.edit().putString("mode", mode).apply()
+        _brainMode.value = mode
+        session.engine = buildEngine(_config.value)
+        if (mode != BRAIN_PHONE) viewModelScope.launch { phoneBrain.close() } // xotirani bo'shatish
+    }
+
+    fun selectModel(m: LocalModel) {
+        brainPrefs.edit().putString("model", m.id).apply()
+        _model.value = m
+    }
+
+    override fun onCleared() {
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch { phoneBrain.close() }
+    }
 
     private val avatarFile = java.io.File(app.filesDir, "avatar/avatar.glb")
     private val _avatar = MutableStateFlow(avatarFile.takeIf { it.exists() })
@@ -75,6 +107,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clear() {
         (session.engine as? FallbackAssistantEngine)?.resetConversation()
+        viewModelScope.launch { phoneBrain.resetConversation() }
         session.clear()
     }
 
@@ -101,3 +134,6 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         "Xato: ${e.message}"
     }
 }
+
+const val BRAIN_PHONE = "phone"
+const val BRAIN_SERVER = "server"
