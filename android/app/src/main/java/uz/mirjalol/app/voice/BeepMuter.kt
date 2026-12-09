@@ -13,7 +13,11 @@ import android.os.Looper
 class BeepMuter(ctx: Context) {
     private val am = ctx.getSystemService(AudioManager::class.java)
     private val main = Handler(Looper.getMainLooper())
-    private val streams = intArrayOf(AudioManager.STREAM_MUSIC, AudioManager.STREAM_SYSTEM, AudioManager.STREAM_NOTIFICATION)
+    // Bip qaysi kanalda chalinishi telefonga bog'liq: hammasini qamrab olamiz.
+    private val streams = intArrayOf(
+        AudioManager.STREAM_MUSIC, AudioManager.STREAM_SYSTEM, AudioManager.STREAM_NOTIFICATION,
+        AudioManager.STREAM_RING, AudioManager.STREAM_ALARM, AudioManager.STREAM_DTMF, AudioManager.STREAM_ACCESSIBILITY,
+    )
     private var muted = false
     private val restore = Runnable { unmute() }
 

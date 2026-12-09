@@ -90,7 +90,10 @@ class VoiceController(private val ctx: Context, private val reportBusy: Boolean 
     /** Asosiy oqimda chaqiriladi. [onResult] yakuniy matn bilan bir marta chaqiriladi. */
     val muter = BeepMuter(ctx)
 
-    /** [quiet]: "bip" ovozlarini o'chirib tinglash (suhbat rejimi uchun). */
+    /**
+     * [quiet]: "bip" ovozlarini o'chirib tinglash (suhbat rejimi uchun). Tovush tinglash davomida o'chiq turadi
+     * va Mirjalol gapirishidan oldin ([speak]/[speakAdd]) yoki suhbat tugaganda qaytariladi.
+     */
     fun listen(onError: (String) -> Unit = {}, quiet: Boolean = false, onResult: (String) -> Unit) {
         stopSpeaking()
         _error.value = null
@@ -103,7 +106,7 @@ class VoiceController(private val ctx: Context, private val reportBusy: Boolean 
         val r = SpeechRecognizer.createSpeechRecognizer(ctx)
         recognizer = r
         r.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) { setListening(true); _partial.value = ""; if (quiet) muter.unmuteLater() }
+            override fun onReadyForSpeech(params: Bundle?) { setListening(true); _partial.value = ""; }
             override fun onBeginningOfSpeech() = Unit
             override fun onRmsChanged(rmsdB: Float) = Unit
             override fun onBufferReceived(buffer: ByteArray?) = Unit
@@ -114,14 +117,12 @@ class VoiceController(private val ctx: Context, private val reportBusy: Boolean 
             }
             override fun onResults(results: Bundle?) {
                 setListening(false)
-                if (quiet) muter.unmuteLater()
                 val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
                 _partial.value = ""
                 if (text.isNotBlank()) onResult(text) else { _error.value = "Hech narsa eshitilmadi"; onError("nomatch") }
             }
             override fun onError(error: Int) {
                 setListening(false)
-                if (quiet) muter.unmuteLater()
                 _error.value = errorText(error)
                 onError(if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT || error == SpeechRecognizer.ERROR_CLIENT) "nomatch" else errorText(error))
             }
