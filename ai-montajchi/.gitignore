@@ -1,0 +1,12 @@
+# Videolar katta: ularni git'ga qo'shmang
+manbalar/*
+!manbalar/.gitkeep
+tayyor/*
+!tayyor/.gitkeep
+namunalar/*
+!namunalar/havolalar.txt
+asboblar/__pycache__/
+*.wav
+AI-MONTAJCHI.zip
+asboblar/node_modules/
+asboblar/package*.json
