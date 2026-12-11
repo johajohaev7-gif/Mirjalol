@@ -14,8 +14,11 @@ winget install -e --id OpenJS.NodeJS.LTS --accept-source-agreements --accept-pac
 echo [4/5] yt-dlp va Whisper...
 py -m pip install --upgrade yt-dlp faster-whisper
 
-echo [5/5] Remotion (birinchi ishga tushishda o'zi yuklanadi)...
-call npx --yes remotion --version
+echo [5/5] Remotion...
+cd /d "%~dp0asboblar"
+if not exist package.json call npm init -y >nul
+call npm install remotion @remotion/cli
+cd /d "%~dp0"
 
 echo.
 echo Tayyor! Terminalni yopib qayta oching, keyin Claude Code'da shu papkani oching.

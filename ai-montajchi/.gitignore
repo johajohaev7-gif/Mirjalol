@@ -8,3 +8,5 @@ namunalar/*
 asboblar/__pycache__/
 *.wav
 AI-MONTAJCHI.zip
+asboblar/node_modules/
+asboblar/package*.json

@@ -16,7 +16,7 @@ Sen shu papkada **video montajchisan**. Foydalanuvchi o'zbek tilida gaplashadi: 
 - **FFmpeg**: kesadi, birlashtiradi, siqadi.
 - **Whisper** (`faster-whisper`): so'zma-so'z subtitr yozadi. O'zbekcha uchun `--til uz`, sifat kerak bo'lsa `--model medium`.
 - **yt-dlp**: namunalarni yuklaydi.
-- **Remotion**: kod bilan videoni yig'adi (hook, sarlavha, animatsiyali kartochkalar, oxirgi chaqiriq).
+- **Remotion**: kod bilan videoni yig'adi (hook, sarlavha, animatsiyali kartochkalar, oxirgi chaqiriq). `asboblar/` ichiga o'rnatiladi (`npm install remotion @remotion/cli`), buyruq: `npx remotion ...` shu papkada.
 - **HyperFrames**: HTML'dan grafika chizadi (banner, sarlavha effektlari).
 
 Biror asbob yo'q bo'lsa, o'zing o'rnat (`ornatish-windows.bat` / `ornatish-mac.sh` dagi buyruqlar bilan), foydalanuvchidan so'rama.

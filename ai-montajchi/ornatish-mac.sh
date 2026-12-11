@@ -11,6 +11,8 @@ else
 fi
 
 python3 -m pip install --upgrade --user yt-dlp faster-whisper
-npx --yes remotion --version
+cd "$(dirname "$0")/asboblar"
+[ -f package.json ] || npm init -y >/dev/null
+npm install remotion @remotion/cli
 
 echo "Tayyor! Claude Code'da shu papkani oching."
