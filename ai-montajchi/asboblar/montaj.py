@@ -123,8 +123,14 @@ def sozlarni_tani(kirish: Path, til: str | None, model: str) -> list[dict]:
     """[{'soz': str, 'b': float, 'o': float}] qaytaradi."""
     try:
         from faster_whisper import WhisperModel  # type: ignore
+        import numpy as np
         m = WhisperModel(model, device="auto", compute_type="int8")
-        segmentlar, _ = m.transcribe(str(kirish), language=til, word_timestamps=True, vad_filter=True)
+        # audioni FFmpeg o'qiydi: PyAV versiyalari bilan muammo bo'lmaydi
+        xom = subprocess.run(["ffmpeg", "-v", "error", "-i", str(kirish), "-f", "f32le", "-ac", "1",
+                              "-ar", "16000", "-"], capture_output=True, check=True).stdout
+        # VAD o'chiq: musiqa ostidagi nutqni kesib yubormasin
+        segmentlar, _ = m.transcribe(np.frombuffer(xom, np.float32), language=til, word_timestamps=True,
+                                     vad_filter=False, condition_on_previous_text=False, beam_size=5)
         return [{"soz": w.word.strip(), "b": w.start, "o": w.end}
                 for s in segmentlar for w in (s.words or []) if w.word.strip()]
     except ImportError:
@@ -258,7 +264,7 @@ def main() -> None:
 
     def subtitr_sozlamalari(x: argparse.ArgumentParser) -> None:
         x.add_argument("--til", default="uz", help="uz, ru, en... bo'sh qoldirsangiz o'zi aniqlaydi")
-        x.add_argument("--model", default="small", help="tiny/base/small/medium/large-v3")
+        x.add_argument("--model", default="turbo", help="turbo (tavsiya), medium, large-v3...")
 
     s.add_parser("namuna").set_defaults(f=namuna)
     x = s.add_parser("pauza"); x.add_argument("kirish"); x.add_argument("chiqish"); pauza_sozlamalari(x); x.set_defaults(f=pauza)
