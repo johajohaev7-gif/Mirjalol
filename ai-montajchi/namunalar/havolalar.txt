@@ -1,0 +1,6 @@
+# Sizga yoqqan 3–5 ta video havolasini shu yerga yozing (har qatorda bittasi).
+# Claude ularni yt-dlp bilan yuklab, uslubini o'rganadi: kesish tezligi, subtitr, musiqa, hook.
+# Ilhomlaning, lekin ko'chirmang.
+#
+# https://www.youtube.com/shorts/...
+# https://www.instagram.com/reel/...
