@@ -1,6 +1,6 @@
 # "3D Latifalar | Miran AI" sahifasi
 
-Marketing agentlari (menejer, marketolog, senarist, dizayner, montajyor, targetolog, izoh-javobchi) ish boshlashdan oldin shu faylni o'qiydi. Qoida o'zgarsa, faqat shu yerni tahrirlang. Repozitoriy ochiq: bu yerga statistika, parol yoki shaxsiy ma'lumot yozmang.
+Marketing agentlari (menejer, marketolog, raqobat-tahlilchi, senarist, dizayner, montajyor, targetolog, izoh-javobchi) ish boshlashdan oldin shu faylni o'qiydi. Qoida o'zgarsa, faqat shu yerni tahrirlang. Repozitoriy ochiq: bu yerga statistika, parol yoki shaxsiy ma'lumot yozmang.
 
 - **Sahifa:** Instagram, @miran_ai_3d_latifalar (nomi o'zgarishi mumkin).
 - **Mazmuni:** o'zbekcha latifa va hazillarning 3D animatsiyasi, vertikal reel'lar.

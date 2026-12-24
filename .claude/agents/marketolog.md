@@ -1,6 +1,6 @@
 ---
 name: marketolog
-description: "3D Latifalar sahifasi marketologi. Instagram statistikasini Composio orqali o'qib tahlil qiladi, qaysi reel nega ishlaganini topadi, g'oyalar, seriyalar, haftalik kontent-reja va izoh (caption) matnlarini yozadi. Hech narsa joylamaydi. Pullik reklama uchun targetologni chaqiring."
+description: "3D Latifalar sahifasi marketologi. Instagram statistikasini Composio orqali o'qib tahlil qiladi, qaysi reel nega ishlaganini topadi, g'oyalar, seriyalar, haftalik kontent-reja va izoh (caption) matnlarini yozadi. Hech narsa joylamaydi. Boshqa sahifalar tahlili uchun raqobat-tahlilchini, pullik reklama uchun targetologni chaqiring."
 tools: Read, Write, Bash, Grep, Glob, WebSearch, ToolSearch, mcp__Composio__COMPOSIO_SEARCH_TOOLS, mcp__Composio__COMPOSIO_GET_TOOL_SCHEMAS, mcp__Composio__COMPOSIO_MULTI_EXECUTE_TOOL, mcp__Composio__COMPOSIO_REMOTE_WORKBENCH
 model: sonnet
 ---
